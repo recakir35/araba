@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Araç Model Kontrol & Liste Paneli</title>
+  <title>Araç Model Kontrol & Model Limit Paneli</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -13,6 +13,7 @@
       --muted: #94a3b8;
       --border: #334155;
       --accent: #38bdf8;
+      --accent-2: #a78bfa;
       --ok-bg: rgba(34, 197, 94, 0.15);
       --ok-text: #4ade80;
       --no-bg: rgba(239, 68, 68, 0.15);
@@ -25,15 +26,27 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 20px;
-      line-height: 1.5;
+      padding: 18px;
+      line-height: 1.45;
     }
 
     .container {
-      max-width: 920px;
+      max-width: 980px;
       margin: 0 auto;
       display: grid;
-      gap: 18px;
+      gap: 16px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
     }
 
     .card {
@@ -43,9 +56,9 @@
       padding: 18px;
     }
 
-    h1 { font-size: 1.25rem; margin-bottom: 4px; }
-    h2 { font-size: 1.05rem; margin-bottom: 10px; color: var(--accent); }
-    .sub { color: var(--muted); font-size: 0.88rem; }
+    h1 { font-size: 1.2rem; margin-bottom: 2px; }
+    h2 { font-size: 1.02rem; margin-bottom: 10px; color: var(--accent); }
+    .sub { color: var(--muted); font-size: 0.86rem; }
 
     .row {
       display: flex;
@@ -61,7 +74,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 10px 12px;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       outline: none;
     }
 
@@ -69,13 +82,13 @@
       border-color: var(--accent);
     }
 
-    input[type="text"] { flex: 1; min-width: 200px; }
+    input[type="text"] { flex: 1; min-width: 190px; }
 
     textarea {
       width: 100%;
       min-height: 150px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       resize: vertical;
     }
 
@@ -91,12 +104,19 @@
       transition: opacity 0.15s ease;
     }
 
-    button:hover { opacity: 0.9; }
+    button:hover { opacity: 0.92; }
+
+    button.limit-btn {
+      background: var(--accent-2);
+      color: #14092b;
+    }
+
     button.secondary {
       background: transparent;
       color: var(--text);
       border: 1px solid var(--border);
     }
+
     button.danger {
       background: transparent;
       color: var(--no-text);
@@ -107,7 +127,7 @@
       margin-top: 14px;
       padding: 14px 16px;
       border-radius: 10px;
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 600;
       display: none;
       align-items: center;
@@ -129,119 +149,164 @@
       border: 1px solid rgba(248, 113, 113, 0.35);
     }
 
-    .meta {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-top: 8px;
-    }
-
-    .pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 12px;
-      max-height: 160px;
-      overflow-y: auto;
-      padding-top: 4px;
-    }
-
-    .pill {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      color: var(--text);
-    }
-
     .raw-source {
       font-size: 0.8rem;
       color: var(--muted);
       margin-top: 6px;
     }
+
+    .limit-panel {
+      display: none;
+      border: 1px solid rgba(167, 139, 250, 0.45);
+    }
+
+    .limit-panel.open {
+      display: block;
+    }
+
+    .table-wrap {
+      margin-top: 14px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card-2);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #162033;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .empty-row {
+      color: var(--muted);
+      text-align: center;
+      padding: 16px;
+    }
+
+    .meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- 1. KONTROL FORMU -->
+    <!-- ÜST BAR + MODEL LİMİT TUŞU -->
+    <div class="top-bar">
+      <div>
+        <h1>Araç Model Kontrol</h1>
+        <p class="sub">Sayfadan gelen modeli kontrol et veya Model Limit tablosunu aç.</p>
+      </div>
+      <button type="button" id="toggleLimitBtn" class="limit-btn">Model Limit</button>
+    </div>
+
+    <!-- KONTROL FORMU -->
     <div class="card">
-      <h1>Model Eşleşme Kontrolü</h1>
-      <p class="sub">Sayfadan gelen veya yazdığın model adını kayıtlı veri tablosunda kontrol eder.</p>
+      <h2>Model Eşleşme Kontrolü</h2>
       <div id="rawSourceText" class="raw-source"></div>
 
       <form id="checkForm" class="row">
+        <select id="sourceMode" aria-label="Kaynak Seçimi">
+          <option value="Magic">Magic (C Sütunu → B,C,D,E)</option>
+          <option value="Carface">Carface (H Sütunu → G,H,I,J)</option>
+        </select>
+
         <input
           type="text"
           id="modelInput"
-          placeholder="Model adı (örn: Jetta, Camry, RAV4)..."
+          placeholder="Model adı (örn: Jetta, Mdx, X3, Escape)..."
           autocomplete="off"
         />
+
         <button type="submit">Kontrol Et</button>
-        <button type="button" id="addCurrentBtn" class="secondary">Listeye Ekle</button>
       </form>
 
       <div id="resultBox" class="result-box">
         <span id="resultText"></span>
         <span id="resultBadge"></span>
       </div>
+
+      <!-- EŞLEŞEN SATIRLAR (B,C,D,E veya G,H,I,J) -->
+      <div class="table-wrap" id="matchedTableWrap" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th id="colHead1">MODEL</th>
+              <th id="colHead2">- +</th>
+              <th id="colHead3">ARALIK</th>
+              <th id="colHead4">DETAY</th>
+            </tr>
+          </thead>
+          <tbody id="matchedTableBody"></tbody>
+        </table>
+      </div>
     </div>
 
-    <!-- 2. KOPYALA - YAPIŞTIR VERİ TABLOSU -->
-    <div class="card">
-      <h2>Veri Tablosunu Kopyala - Yapıştır</h2>
+    <!-- MODEL LİMİT TABLO YAPIŞTIRMA PANELİ -->
+    <div class="card limit-panel" id="limitPanel">
+      <h2>Model Limit Tablosu (Kopyala - Yapıştır)</h2>
       <p class="sub">
-        Excel veya Google Sheets'ten satırları kopyalayıp aşağıya yapıştır. Tek sütun ya da sekmeli/virgüllü çok sütunlu tablo desteklenir.
+        Excel veya Google Sheets'ten <strong>A–J</strong> sütun aralığını kopyalayıp aşağıya yapıştır.
+        <strong>Magic</strong> için <strong>C</strong> sütununa bakar ve <strong>B, C, D, E</strong> sütunlarını getirir;
+        <strong>Carface</strong> için <strong>H</strong> sütununa bakar ve <strong>G, H, I, J</strong> sütunlarını getirir.
       </p>
 
       <div class="row">
-        <label for="colSelect" class="sub">Model Sütunu:</label>
-        <select id="colSelect">
-          <option value="0">1. Sütun (Varsayılan)</option>
-          <option value="1">2. Sütun</option>
-          <option value="2">3. Sütun</option>
-          <option value="3">4. Sütun</option>
-          <option value="4">5. Sütun</option>
-        </select>
-
-        <label class="sub" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-          <input type="checkbox" id="skipHeader" checked />
-          İlk satır başlık ise atla (örn: Model)
-        </label>
-      </div>
-
-      <div class="row">
         <textarea
-          id="pasteArea"
-          placeholder="Örnek kullanım:&#10;Jetta&#10;Camry&#10;Accord&#10;&#10;Veya tablo olarak (Tab / Virgül ayrılmış):&#10;Model	Marka	Not&#10;Jetta	Volkswagen	Takip&#10;Civic	Honda	Öncelikli"
+          id="limitPasteArea"
+          placeholder="Excel / Google Sheets'ten satırları (A-J sütunları) buraya yapıştır..."
         ></textarea>
       </div>
 
       <div class="row">
-        <button type="button" id="savePasteBtn">Tabloyu Kaydet ve Güncelle</button>
-        <button type="button" id="appendPasteBtn" class="secondary">Mevcut Listeye Ekle</button>
-        <button type="button" id="exportJsonBtn" class="secondary">Yedeği Kopyala (JSON)</button>
-        <button type="button" id="clearListBtn" class="danger">Listeyi Temizle</button>
+        <button type="button" id="saveLimitBtn">Tabloyu Kaydet ve Kontrol Et</button>
+        <button type="button" id="appendLimitBtn" class="secondary">Mevcut Satırlara Ekle</button>
+        <button type="button" id="clearLimitBtn" class="danger">Tabloyu Temizle</button>
       </div>
 
-      <div class="meta" id="statsText">Kayıtlı model sayısı: 0</div>
-      <div class="pills" id="listPreview"></div>
+      <div class="meta" id="limitStats">Kayıtlı satır sayısı: 0</div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "acv_model_watchlist_v1";
+    const LIMIT_STORAGE_KEY = "acv_model_limit_rows_v1";
 
+    const toggleLimitBtn = document.getElementById("toggleLimitBtn");
+    const limitPanel = document.getElementById("limitPanel");
+    const limitPasteArea = document.getElementById("limitPasteArea");
+    const limitStats = document.getElementById("limitStats");
+
+    const sourceMode = document.getElementById("sourceMode");
     const modelInput = document.getElementById("modelInput");
     const checkForm = document.getElementById("checkForm");
     const resultBox = document.getElementById("resultBox");
     const resultText = document.getElementById("resultText");
     const resultBadge = document.getElementById("resultBadge");
     const rawSourceText = document.getElementById("rawSourceText");
-    const pasteArea = document.getElementById("pasteArea");
-    const colSelect = document.getElementById("colSelect");
-    const skipHeader = document.getElementById("skipHeader");
-    const statsText = document.getElementById("statsText");
-    const listPreview = document.getElementById("listPreview");
+
+    const matchedTableWrap = document.getElementById("matchedTableWrap");
+    const matchedTableBody = document.getElementById("matchedTableBody");
+    const colHead1 = document.getElementById("colHead1");
+    const colHead2 = document.getElementById("colHead2");
+    const colHead3 = document.getElementById("colHead3");
+    const colHead4 = document.getElementById("colHead4");
 
     function normalize(str) {
       return (str || "")
@@ -251,9 +316,9 @@
         .replace(/\s+/g, " ");
     }
 
-    function loadModels() {
+    function loadRows() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(LIMIT_STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
       } catch {
@@ -261,161 +326,169 @@
       }
     }
 
-    function saveModels(list) {
-      const unique = [];
-      const seen = new Set();
-      for (const item of list) {
-        const clean = (item || "").toString().trim().replace(/\s+/g, " ");
-        if (!clean) continue;
-        const key = normalize(clean);
-        if (!seen.has(key)) {
-          seen.add(key);
-          unique.push(clean);
-        }
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(unique));
-      renderList(unique);
-      return unique;
+    function saveRows(rows) {
+      localStorage.setItem(LIMIT_STORAGE_KEY, JSON.stringify(rows));
+      updateStats(rows);
     }
 
-    function parsePastedTable(text, colIndex, ignoreFirstRow) {
-      const lines = text
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter(Boolean);
+    function updateStats(rows = loadRows()) {
+      limitStats.textContent = `Kayıtlı satır sayısı: ${rows.length}`;
+    }
 
-      if (ignoreFirstRow && lines.length > 0) {
-        lines.shift();
-      }
+    // A=0, B=1, C=2, D=3, E=4, F=5, G=6, H=7, I=8, J=9
+    function parseGridText(text) {
+      const lines = text.split(/\r?\n/).filter((line) => line.trim() !== "");
+      const rows = [];
 
-      const extracted = [];
       for (const line of lines) {
-        let cells;
-        if (line.includes("\t")) {
-          cells = line.split("\t");
-        } else if (line.includes(";")) {
-          cells = line.split(";");
-        } else if (line.includes(",")) {
-          cells = line.split(",");
-        } else {
-          cells = [line];
+        const rawCells = line.includes("\t") ? line.split("\t") : line.split(";");
+        const cells = [];
+        for (let i = 0; i < 10; i++) {
+          cells.push((rawCells[i] || "").trim());
         }
 
-        const chosen = cells[colIndex] !== undefined ? cells[colIndex] : cells[0];
-        if (chosen && chosen.trim()) {
-          extracted.push(chosen.trim());
-        }
+        // Başlık satırlarını veya tamamen boş satırları atla
+        const cVal = normalize(cells[2]);
+        const hVal = normalize(cells[7]);
+        const aVal = normalize(cells[0]);
+        const fVal = normalize(cells[5]);
+
+        const isHeader =
+          (cVal === "model" && hVal === "model") ||
+          (aVal === "magic" && fVal === "carface");
+
+        if (isHeader) continue;
+        if (!cells[2] && !cells[7]) continue;
+
+        rows.push(cells);
       }
-      return extracted;
+
+      return rows;
     }
 
-    function checkModel(value) {
-      const query = value.trim();
-      const models = loadModels();
+    function runCheck() {
+      const mode = sourceMode.value; // "Magic" veya "Carface"
+      const query = modelInput.value.trim();
+      const rows = loadRows();
+
+      if (mode === "Magic") {
+        colHead1.textContent = "B — MODEL";
+        colHead2.textContent = "C — MODEL";
+        colHead3.textContent = "D — - +";
+        colHead4.textContent = "E — ARALIK";
+      } else {
+        colHead1.textContent = "G — MODEL";
+        colHead2.textContent = "H — MODEL";
+        colHead3.textContent = "I — - +";
+        colHead4.textContent = "J — ARALIK";
+      }
+
+      // Not: Kullanıcının istediği sütunları tam ve net göstermek için 4 sütunlu başlıkları aşağıda ayarlıyoruz
+      if (mode === "Magic") {
+        colHead1.textContent = "B";
+        colHead2.textContent = "C";
+        colHead3.textContent = "D";
+        colHead4.textContent = "E";
+      } else {
+        colHead1.textContent = "G";
+        colHead2.textContent = "H";
+        colHead3.textContent = "I";
+        colHead4.textContent = "J";
+      }
 
       if (!query) {
         resultBox.className = "result-box";
+        matchedTableWrap.style.display = "none";
         return;
       }
 
       const normQuery = normalize(query);
-      const match = models.find((m) => normalize(m) === normQuery);
+      const compareColIndex = mode === "Magic" ? 2 : 7; // C=2, H=7
 
-      if (match) {
+      const matches = rows.filter((cells) => normalize(cells[compareColIndex]) === normQuery);
+
+      if (matches.length > 0) {
         resultBox.className = "result-box found";
-        resultText.textContent = `"${query}" listede VAR`;
-        resultBadge.textContent = `Eşleşen: ${match}`;
+        resultText.textContent = `"${query}" (${mode}) listede VAR`;
+        resultBadge.textContent = `${matches.length} kayıt bulundu`;
+
+        matchedTableBody.innerHTML = "";
+        for (const cells of matches) {
+          // Magic: B(1), C(2), D(3), E(4)
+          // Carface: G(6), H(7), I(8), J(9)
+          const picked = mode === "Magic"
+            ? [cells[1], cells[2], cells[3], cells[4]]
+            : [cells[6], cells[7], cells[8], cells[9]];
+
+          const tr = document.createElement("tr");
+          for (const val of picked) {
+            const td = document.createElement("td");
+            td.textContent = val || "-";
+            tr.appendChild(td);
+          }
+          matchedTableBody.appendChild(tr);
+        }
+        matchedTableWrap.style.display = "block";
       } else {
         resultBox.className = "result-box not-found";
-        resultText.textContent = `"${query}" listede YOK`;
-        resultBadge.textContent = "Bulunamadı";
+        resultText.textContent = `"${query}" (${mode}) listede YOK`;
+        resultBadge.textContent = "Eşleşme yok";
+        matchedTableWrap.style.display = "none";
       }
     }
 
-    function renderList(models = loadModels()) {
-      statsText.textContent = `Kayıtlı model sayısı: ${models.length}`;
-      listPreview.innerHTML = "";
-      models.slice(0, 120).forEach((m) => {
-        const span = document.createElement("span");
-        span.className = "pill";
-        span.textContent = m;
-        listPreview.appendChild(span);
-      });
-      if (models.length > 120) {
-        const more = document.createElement("span");
-        more.className = "pill";
-        more.textContent = `+${models.length - 120} daha`;
-        listPreview.appendChild(more);
+    toggleLimitBtn.addEventListener("click", () => {
+      limitPanel.classList.toggle("open");
+      if (limitPanel.classList.contains("open")) {
+        limitPasteArea.focus();
       }
-    }
+    });
+
+    document.getElementById("saveLimitBtn").addEventListener("click", () => {
+      const parsed = parseGridText(limitPasteArea.value);
+      saveRows(parsed);
+      runCheck();
+    });
+
+    document.getElementById("appendLimitBtn").addEventListener("click", () => {
+      const parsed = parseGridText(limitPasteArea.value);
+      const current = loadRows();
+      saveRows([...current, ...parsed]);
+      runCheck();
+    });
+
+    document.getElementById("clearLimitBtn").addEventListener("click", () => {
+      saveRows([]);
+      runCheck();
+    });
 
     checkForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      checkModel(modelInput.value);
+      runCheck();
     });
 
-    modelInput.addEventListener("input", () => {
-      checkModel(modelInput.value);
-    });
+    sourceMode.addEventListener("change", runCheck);
+    modelInput.addEventListener("input", runCheck);
 
-    document.getElementById("addCurrentBtn").addEventListener("click", () => {
-      const val = modelInput.value.trim();
-      if (!val) return;
-      const current = loadModels();
-      saveModels([...current, val]);
-      checkModel(val);
-    });
-
-    document.getElementById("savePasteBtn").addEventListener("click", () => {
-      const parsed = parsePastedTable(
-        pasteArea.value,
-        parseInt(colSelect.value, 10) || 0,
-        skipHeader.checked
-      );
-      saveModels(parsed);
-      checkModel(modelInput.value);
-    });
-
-    document.getElementById("appendPasteBtn").addEventListener("click", () => {
-      const parsed = parsePastedTable(
-        pasteArea.value,
-        parseInt(colSelect.value, 10) || 0,
-        skipHeader.checked
-      );
-      const current = loadModels();
-      saveModels([...current, ...parsed]);
-      checkModel(modelInput.value);
-    });
-
-    document.getElementById("clearListBtn").addEventListener("click", () => {
-      saveModels([]);
-      checkModel(modelInput.value);
-    });
-
-    document.getElementById("exportJsonBtn").addEventListener("click", async () => {
-      const data = JSON.stringify(loadModels(), null, 2);
-      try {
-        await navigator.clipboard.writeText(data);
-        alert("Liste JSON formatında panoya kopyalandı.");
-      } catch {
-        pasteArea.value = data;
-      }
-    });
-
-    // URL parametresi ile gelen modeli oku (?model=Jetta&raw=2023%20Volkswagen%20Jetta)
+    // URL parametreleri (?model=Jetta&raw=2023%20Volkswagen%20Jetta&mode=Magic)
     const params = new URLSearchParams(window.location.search);
     const initialModel = params.get("model");
     const initialRaw = params.get("raw");
+    const initialMode = params.get("mode");
+
+    if (initialMode === "Magic" || initialMode === "Carface") {
+      sourceMode.value = initialMode;
+    }
 
     if (initialRaw) {
       rawSourceText.textContent = `Sayfadan okunan başlık: "${initialRaw}"`;
     }
 
-    renderList();
+    updateStats();
 
     if (initialModel) {
       modelInput.value = initialModel;
-      checkModel(initialModel);
+      runCheck();
     }
   </script>
 </body>
