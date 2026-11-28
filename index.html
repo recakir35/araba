@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ML</title>
+  <title>ML & Fe</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -14,6 +14,7 @@
       --border: #334155;
       --accent: #38bdf8;
       --accent-2: #a78bfa;
+      --fe-bg: #2dd4bf;
       --ok-bg: rgba(34, 197, 94, 0.2);
       --ok-text: #4ade80;
       --no-bg: rgba(239, 68, 68, 0.2);
@@ -32,7 +33,7 @@
     .bar-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       width: 100%;
       height: 34px;
     }
@@ -40,7 +41,7 @@
     button {
       border: none;
       border-radius: 6px;
-      padding: 0 10px;
+      padding: 0 9px;
       height: 30px;
       font-weight: 700;
       font-size: 12px;
@@ -49,9 +50,16 @@
       flex-shrink: 0;
     }
 
+    button:hover { opacity: 0.92; }
+
     button.ml-btn {
       background: var(--accent-2);
       color: #14092b;
+    }
+
+    button.fe-btn {
+      background: var(--fe-bg);
+      color: #04241f;
     }
 
     button.md-btn {
@@ -76,18 +84,18 @@
       border: 1px solid rgba(248, 113, 113, 0.45);
     }
 
-    select, input[type="text"] {
+    select, input[type="text"], input[type="number"] {
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
       height: 30px;
-      padding: 0 8px;
-      font-size: 12.5px;
+      padding: 0 7px;
+      font-size: 12px;
       outline: none;
     }
 
-    select:focus, input[type="text"]:focus, textarea:focus {
+    select:focus, input[type="text"]:focus, input[type="number"]:focus, textarea:focus {
       border-color: var(--accent);
     }
 
@@ -96,23 +104,52 @@
       font-weight: 600;
     }
 
-    input[type="text"] {
-      width: 150px;
+    input[type="text"].model-in {
+      width: 125px;
       flex-shrink: 0;
+    }
+
+    .num-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .num-in {
+      width: 74px;
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .hover-tip {
+      display: none;
+      position: fixed;
+      top: 40px;
+      transform: translateX(-50%);
+      background: #020617;
+      color: #f8fafc;
+      border: 1px solid var(--accent);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+      z-index: 999999;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
     }
 
     .detail-out {
       flex: 1;
-      min-width: 0;
+      min-width: 90px;
       height: 30px;
       display: flex;
       align-items: center;
-      padding: 0 10px;
+      padding: 0 8px;
       border-radius: 6px;
       background: var(--card-2);
       border: 1px solid var(--border);
       color: var(--muted);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
@@ -132,20 +169,43 @@
       border-color: rgba(248, 113, 113, 0.55);
     }
 
-    .limit-panel {
+    .calc-out {
+      height: 30px;
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      border-radius: 6px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .panel {
       display: none;
       margin-top: 8px;
       background: var(--card);
-      border: 1px solid rgba(167, 139, 250, 0.55);
+      border: 1px solid var(--border);
       border-radius: 8px;
       padding: 10px;
     }
 
-    .limit-panel.open {
+    .panel.open {
       display: block;
     }
 
-    .limit-top {
+    .panel.ml-panel {
+      border-color: rgba(167, 139, 250, 0.55);
+    }
+
+    .panel.fe-panel {
+      border-color: rgba(45, 212, 191, 0.6);
+    }
+
+    .panel-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -156,7 +216,7 @@
 
     textarea {
       width: 100%;
-      height: 190px;
+      height: 185px;
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
@@ -168,7 +228,7 @@
       outline: none;
     }
 
-    .limit-actions {
+    .panel-actions {
       display: flex;
       gap: 6px;
       margin-top: 8px;
@@ -177,8 +237,11 @@
   </style>
 </head>
 <body>
+  <div id="hoverTip" class="hover-tip"></div>
+
   <div class="bar-row">
     <button type="button" id="mlBtn" class="ml-btn">ML</button>
+    <button type="button" id="feBtn" class="fe-btn">Fe</button>
 
     <select id="sourceMode" aria-label="Magic veya Carface">
       <option value="Magic">Magic</option>
@@ -188,43 +251,116 @@
     <input
       type="text"
       id="modelInput"
+      class="model-in"
       placeholder="Model"
       autocomplete="off"
     />
 
     <div id="detailOut" class="detail-out" title="">-</div>
+
+    <!-- 1. Carfax -->
+    <div class="num-wrap">
+      <input
+        type="number"
+        id="carfaxInput"
+        class="num-in"
+        data-tip="Carfax"
+        placeholder="Carfax"
+        step="any"
+      />
+    </div>
+
+    <!-- 2. Transport -->
+    <div class="num-wrap">
+      <input
+        type="number"
+        id="transportInput"
+        class="num-in"
+        data-tip="Transport"
+        placeholder="Transport"
+        step="any"
+      />
+    </div>
+
+    <!-- 3. Fee -->
+    <div class="num-wrap">
+      <input
+        type="number"
+        id="feeInput"
+        class="num-in"
+        data-tip="Fee"
+        placeholder="Fee"
+        step="any"
+      />
+    </div>
+
+    <div id="calcSummary" class="calc-out" title="">Sonuç: -</div>
   </div>
 
-  <div class="limit-panel" id="limitPanel">
-    <div class="limit-top">
-      <span id="limitStats">Kayıt: 0</span>
-      <button type="button" id="mdCloseBtn" class="md-btn">Md</button>
+  <!-- ML YAPIŞTIRMA PANELİ -->
+  <div class="panel ml-panel" id="mlPanel">
+    <div class="panel-top">
+      <span id="mlStats">ML Kayıt: 0</span>
+      <button type="button" id="mlCloseBtn" class="md-btn">Md</button>
     </div>
 
     <textarea
-      id="limitPasteArea"
-      placeholder="Tabloyu buraya yapıştır..."
+      id="mlPasteArea"
+      placeholder="Magic / Carface tablosunu buraya yapıştır..."
     ></textarea>
 
-    <div class="limit-actions">
-      <button type="button" id="saveLimitBtn" class="primary">Kaydet</button>
-      <button type="button" id="appendLimitBtn" class="secondary">Ekle</button>
-      <button type="button" id="clearLimitBtn" class="danger">Temizle</button>
+    <div class="panel-actions">
+      <button type="button" id="saveMlBtn" class="primary">Kaydet</button>
+      <button type="button" id="appendMlBtn" class="secondary">Ekle</button>
+      <button type="button" id="clearMlBtn" class="danger">Temizle</button>
+    </div>
+  </div>
+
+  <!-- FE YAPIŞTIRMA PANELİ (2 SÜTUN: A=Aralık/Limit, B=Fee) -->
+  <div class="panel fe-panel" id="fePanel">
+    <div class="panel-top">
+      <span id="feStats">Fe Satır: 0 (Kalıcı)</span>
+      <button type="button" id="feCloseBtn" class="md-btn">Md</button>
+    </div>
+
+    <textarea
+      id="fePasteArea"
+      placeholder="2 sütun yapıştır (Örn:&#10;0 - 4999	350&#10;5000 - 9999	500&#10;10000 - 99999	750)"
+    ></textarea>
+
+    <div class="panel-actions">
+      <button type="button" id="saveFeBtn" class="primary">Kaydet</button>
+      <button type="button" id="appendFeBtn" class="secondary">Ekle</button>
+      <button type="button" id="clearFeBtn" class="danger">Temizle</button>
     </div>
   </div>
 
   <script>
-    const LIMIT_STORAGE_KEY = "acv_model_limit_rows_v2";
+    const ML_STORAGE_KEY = "acv_model_limit_rows_v2";
+    const FE_STORAGE_KEY = "acv_fe_table_rows_v1";
     const MODE_STORAGE_KEY = "acv_selected_mode_v2";
 
     const mlBtn = document.getElementById("mlBtn");
-    const mdCloseBtn = document.getElementById("mdCloseBtn");
-    const limitPanel = document.getElementById("limitPanel");
-    const limitPasteArea = document.getElementById("limitPasteArea");
-    const limitStats = document.getElementById("limitStats");
+    const feBtn = document.getElementById("feBtn");
+    const mlCloseBtn = document.getElementById("mlCloseBtn");
+    const feCloseBtn = document.getElementById("feCloseBtn");
+
+    const mlPanel = document.getElementById("mlPanel");
+    const fePanel = document.getElementById("fePanel");
+    const mlPasteArea = document.getElementById("mlPasteArea");
+    const fePasteArea = document.getElementById("fePasteArea");
+    const mlStats = document.getElementById("mlStats");
+    const feStats = document.getElementById("feStats");
+
     const sourceMode = document.getElementById("sourceMode");
     const modelInput = document.getElementById("modelInput");
     const detailOut = document.getElementById("detailOut");
+
+    const carfaxInput = document.getElementById("carfaxInput");
+    const transportInput = document.getElementById("transportInput");
+    const feeInput = document.getElementById("feeInput");
+    const calcSummary = document.getElementById("calcSummary");
+    const hoverTip = document.getElementById("hoverTip");
 
     function normalize(str) {
       return (str || "")
@@ -237,7 +373,14 @@
         .replace(/\s+/g, " ");
     }
 
-    // Metindeki son sayıyı alır (örn: "10 <> 15" -> 15, "-3" -> -3)
+    function parseNum(val) {
+      if (val === null || val === undefined) return null;
+      const cleaned = val.toString().replace(/[^0-9.,-]/g, "").replace(",", ".");
+      if (!cleaned || cleaned === "-" || cleaned === ".") return null;
+      const n = parseFloat(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
     function extractLastNumber(val) {
       const matches = (val || "").toString().match(/-?\d+(?:[.,]\d+)?/g);
       if (!matches || matches.length === 0) return null;
@@ -246,22 +389,11 @@
       return Number.isFinite(num) ? num : null;
     }
 
-    // D sütunundaki sayıyı alır
-    function extractFirstOrSingleNumber(val) {
-      const matches = (val || "").toString().match(/-?\d+(?:[.,]\d+)?/g);
-      if (!matches || matches.length === 0) return null;
-      const num = parseFloat(matches[matches.length - 1].replace(",", "."));
-      return Number.isFinite(num) ? num : null;
-    }
-
     function isRowRed(cells, mode) {
-      // Magic: E(4) son rakam < D(3) rakam | Carface: J(9) son rakam < I(8) rakam
       const rightVal = mode === "Magic" ? cells[4] : cells[9];
       const leftVal = mode === "Magic" ? cells[3] : cells[8];
-
       const lastNum = extractLastNumber(rightVal);
-      const refNum = extractFirstOrSingleNumber(leftVal);
-
+      const refNum = extractLastNumber(leftVal);
       if (lastNum === null || refNum === null) return false;
       return lastNum < refNum;
     }
@@ -270,19 +402,17 @@
       const cell = normalize(cellValue);
       const query = normalize(queryValue);
       if (!cell || !query) return false;
-
       if (cell === query) return true;
       if (cell.includes(query) || query.includes(cell)) return true;
 
       const queryWords = query.split(" ").filter(w => w.length >= 2);
       const cellWords = cell.split(" ").filter(w => w.length >= 2);
-
       return queryWords.some(qw => cell.includes(qw)) || cellWords.some(cw => query.includes(cw));
     }
 
-    function loadRows() {
+    function loadMlRows() {
       try {
-        const raw = localStorage.getItem(LIMIT_STORAGE_KEY);
+        const raw = localStorage.getItem(ML_STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
       } catch {
@@ -290,9 +420,67 @@
       }
     }
 
-    function saveRows(rows) {
-      localStorage.setItem(LIMIT_STORAGE_KEY, JSON.stringify(rows));
-      limitStats.textContent = `Kayıt: ${rows.length}`;
+    function saveMlRows(rows) {
+      localStorage.setItem(ML_STORAGE_KEY, JSON.stringify(rows));
+      mlStats.textContent = `ML Kayıt: ${rows.length}`;
+    }
+
+    function loadFeRows() {
+      try {
+        const raw = localStorage.getItem(FE_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveFeRows(rows) {
+      localStorage.setItem(FE_STORAGE_KEY, JSON.stringify(rows));
+      feStats.textContent = `Fe Satır: ${rows.length} (Kalıcı)`;
+    }
+
+    function parseFeTable(text) {
+      const lines = text.split(/\r?\n/).filter((l) => l.trim() !== "");
+      const rows = [];
+      for (const line of lines) {
+        const parts = line.includes("\t")
+          ? line.split("\t")
+          : line.includes(";")
+            ? line.split(";")
+            : line.split(",");
+        const colA = (parts[0] || "").trim();
+        const colB = (parts[1] || "").trim();
+        if (!colA && !colB) continue;
+        if (normalize(colA) === "aralik" || normalize(colA) === "limit") continue;
+        rows.push([colA, colB]);
+      }
+      return rows;
+    }
+
+    // colA örn: "0 - 5000", "5000-10000", "10000+" veya tek sayı "5000"
+    function findFeValueForAmount(amount, feRows) {
+      if (amount === null || !Array.isArray(feRows) || feRows.length === 0) return "";
+      for (const [colA, colB] of feRows) {
+        const nums = (colA || "").match(/-?\d+(?:[.,]\d+)?/g);
+        if (!nums || nums.length === 0) continue;
+        const n1 = parseFloat(nums[0].replace(",", "."));
+        if (!Number.isFinite(n1)) continue;
+
+        if (nums.length >= 2) {
+          const n2 = parseFloat(nums[1].replace(",", "."));
+          const minV = Math.min(n1, n2);
+          const maxV = Math.max(n1, n2);
+          if (amount >= minV && amount <= maxV) {
+            return colB;
+          }
+        } else {
+          if (amount >= n1) {
+            return colB;
+          }
+        }
+      }
+      return "";
     }
 
     function notifyParentResize(expand) {
@@ -303,14 +491,23 @@
       } catch {}
     }
 
-    function openLimitPanel() {
-      limitPanel.classList.add("open");
-      notifyParentResize(true);
-      setTimeout(() => limitPasteArea.focus(), 50);
+    function openPanel(which) {
+      if (which === "ml") {
+        mlPanel.classList.add("open");
+        fePanel.classList.remove("open");
+        notifyParentResize(true);
+        setTimeout(() => mlPasteArea.focus(), 50);
+      } else if (which === "fe") {
+        fePanel.classList.add("open");
+        mlPanel.classList.remove("open");
+        notifyParentResize(true);
+        setTimeout(() => fePasteArea.focus(), 50);
+      }
     }
 
-    function closeLimitPanel() {
-      limitPanel.classList.remove("open");
+    function closeAllPanels() {
+      mlPanel.classList.remove("open");
+      fePanel.classList.remove("open");
       notifyParentResize(false);
     }
 
@@ -328,14 +525,39 @@
         const joined = normalize(cells.join(" "));
         if (joined.includes("aralik") && joined.includes("detay")) continue;
         if (joined === "magic carface") continue;
-
-        const hasAnyData = cells.some(c => c !== "");
-        if (!hasAnyData) continue;
+        if (!cells.some(c => c !== "")) continue;
 
         rows.push(cells);
       }
-
       return rows;
+    }
+
+    function runFeCalculation() {
+      const cVal = parseNum(carfaxInput.value);
+      const tVal = parseNum(transportInput.value);
+
+      if (cVal === null && tVal === null) {
+        calcSummary.textContent = "Sonuç: -";
+        calcSummary.title = "";
+        return;
+      }
+
+      // 1. Alan - 1500 - 2. Alan Sonuç
+      const baseC = cVal ?? 0;
+      const baseT = tVal ?? 0;
+      const netAmount = baseC - 1500 - baseT;
+
+      const matchedFeeRaw = findFeValueForAmount(netAmount, loadFeRows());
+      const matchedFeeNum = parseNum(matchedFeeRaw);
+
+      if (matchedFeeRaw !== "") {
+        feeInput.value = matchedFeeNum !== null ? matchedFeeNum : matchedFeeRaw;
+      }
+
+      const finalFee = matchedFeeNum !== null ? matchedFeeNum : (parseNum(feeInput.value) ?? 0);
+      const summaryText = `Net: ${netAmount} | 3.Kutu: ${matchedFeeRaw || "-"} | Toplam: ${netAmount - finalFee}`;
+      calcSummary.textContent = summaryText;
+      calcSummary.title = summaryText;
     }
 
     function runCheck() {
@@ -343,18 +565,18 @@
       localStorage.setItem(MODE_STORAGE_KEY, mode);
 
       const query = modelInput.value.trim();
-      const rows = loadRows();
+      const rows = loadMlRows();
 
       if (!query) {
         detailOut.className = "detail-out";
-        detailOut.textContent = rows.length === 0 ? "Veri yok (ML'ye basıp yapıştır)" : "-";
+        detailOut.textContent = rows.length === 0 ? "ML boş" : "-";
         detailOut.title = detailOut.textContent;
         return;
       }
 
       if (rows.length === 0) {
         detailOut.className = "detail-out not-found";
-        detailOut.textContent = "Liste boş (ML'ye basıp veri yapıştır)";
+        detailOut.textContent = "ML liste boş";
         detailOut.title = detailOut.textContent;
         return;
       }
@@ -368,7 +590,6 @@
 
       if (matches.length > 0) {
         const anyRed = matches.some((cells) => isRowRed(cells, mode));
-
         const formatted = matches.map((cells) => {
           const cols = mode === "Magic"
             ? [cells[1], cells[2], cells[3], cells[4]]
@@ -387,45 +608,79 @@
       }
     }
 
+    // Hover etiketleri (fare üzerinde durunca göster, çekilince gizle)
+    document.querySelectorAll("[data-tip]").forEach((el) => {
+      el.addEventListener("mouseenter", () => {
+        const rect = el.getBoundingClientRect();
+        hoverTip.textContent = el.getAttribute("data-tip");
+        hoverTip.style.left = `${rect.left + rect.width / 2}px`;
+        hoverTip.style.display = "block";
+      });
+      el.addEventListener("mouseleave", () => {
+        hoverTip.style.display = "none";
+      });
+    });
+
     mlBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (limitPanel.classList.contains("open")) {
-        closeLimitPanel();
-      } else {
-        openLimitPanel();
-      }
+      if (mlPanel.classList.contains("open")) closeAllPanels();
+      else openPanel("ml");
     });
 
-    mdCloseBtn.addEventListener("click", (e) => {
+    feBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      closeLimitPanel();
+      if (fePanel.classList.contains("open")) closeAllPanels();
+      else openPanel("fe");
     });
 
-    document.getElementById("saveLimitBtn").addEventListener("click", () => {
-      const parsed = parseGridText(limitPasteArea.value);
-      saveRows(parsed);
-      limitPasteArea.value = "";
-      closeLimitPanel();
+    mlCloseBtn.addEventListener("click", closeAllPanels);
+    feCloseBtn.addEventListener("click", closeAllPanels);
+
+    document.getElementById("saveMlBtn").addEventListener("click", () => {
+      saveMlRows(parseGridText(mlPasteArea.value));
+      mlPasteArea.value = "";
+      closeAllPanels();
       runCheck();
     });
 
-    document.getElementById("appendLimitBtn").addEventListener("click", () => {
-      const parsed = parseGridText(limitPasteArea.value);
-      const current = loadRows();
-      saveRows([...current, ...parsed]);
-      limitPasteArea.value = "";
-      closeLimitPanel();
+    document.getElementById("appendMlBtn").addEventListener("click", () => {
+      saveMlRows([...loadMlRows(), ...parseGridText(mlPasteArea.value)]);
+      mlPasteArea.value = "";
+      closeAllPanels();
       runCheck();
     });
 
-    document.getElementById("clearLimitBtn").addEventListener("click", () => {
-      saveRows([]);
+    document.getElementById("clearMlBtn").addEventListener("click", () => {
+      saveMlRows([]);
       runCheck();
+    });
+
+    document.getElementById("saveFeBtn").addEventListener("click", () => {
+      saveFeRows(parseFeTable(fePasteArea.value));
+      fePasteArea.value = "";
+      closeAllPanels();
+      runFeCalculation();
+    });
+
+    document.getElementById("appendFeBtn").addEventListener("click", () => {
+      saveFeRows([...loadFeRows(), ...parseFeTable(fePasteArea.value)]);
+      fePasteArea.value = "";
+      closeAllPanels();
+      runFeCalculation();
+    });
+
+    document.getElementById("clearFeBtn").addEventListener("click", () => {
+      saveFeRows([]);
+      runFeCalculation();
     });
 
     sourceMode.addEventListener("change", runCheck);
     modelInput.addEventListener("input", runCheck);
+    carfaxInput.addEventListener("input", runFeCalculation);
+    transportInput.addEventListener("input", runFeCalculation);
+    feeInput.addEventListener("input", runFeCalculation);
 
+    // Başlangıç parametreleri
     const params = new URLSearchParams(window.location.search);
     const savedMode = localStorage.getItem(MODE_STORAGE_KEY);
     const urlMode = normalize(params.get("mode"));
@@ -436,13 +691,17 @@
       sourceMode.value = savedMode;
     }
 
-    limitStats.textContent = `Kayıt: ${loadRows().length}`;
+    mlStats.textContent = `ML Kayıt: ${loadMlRows().length}`;
+    feStats.textContent = `Fe Satır: ${loadFeRows().length} (Kalıcı)`;
 
     const initialModel = params.get("model");
-    if (initialModel) {
-      modelInput.value = initialModel;
-    }
+    const initialTransport = params.get("transport");
+
+    if (initialModel) modelInput.value = initialModel;
+    if (initialTransport) transportInput.value = initialTransport;
+
     runCheck();
+    runFeCalculation();
   </script>
 </body>
 </html>
