@@ -19,6 +19,8 @@
       --ok-text: #4ade80;
       --no-bg: rgba(239, 68, 68, 0.2);
       --no-text: #f87171;
+      --bid-bg: rgba(250, 204, 21, 0.18);
+      --bid-text: #facc15;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -52,39 +54,14 @@
 
     button:hover { opacity: 0.92; }
 
-    button.ml-btn {
-      background: var(--accent-2);
-      color: #14092b;
-    }
+    button.ml-btn { background: var(--accent-2); color: #14092b; }
+    button.fe-btn { background: var(--fe-bg); color: #04241f; }
+    button.md-btn { background: #f59e0b; color: #1f1300; }
+    button.primary { background: var(--accent); color: #062033; }
+    button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: transparent; color: var(--no-text); border: 1px solid rgba(248, 113, 113, 0.45); }
 
-    button.fe-btn {
-      background: var(--fe-bg);
-      color: #04241f;
-    }
-
-    button.md-btn {
-      background: #f59e0b;
-      color: #1f1300;
-    }
-
-    button.primary {
-      background: var(--accent);
-      color: #062033;
-    }
-
-    button.secondary {
-      background: transparent;
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-
-    button.danger {
-      background: transparent;
-      color: var(--no-text);
-      border: 1px solid rgba(248, 113, 113, 0.45);
-    }
-
-    select, input[type="text"], input[type="number"] {
+    select, input[type="text"] {
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
@@ -95,7 +72,7 @@
       outline: none;
     }
 
-    select:focus, input[type="text"]:focus, input[type="number"]:focus, textarea:focus {
+    select:focus, input[type="text"]:focus, textarea:focus {
       border-color: var(--accent);
     }
 
@@ -105,7 +82,7 @@
     }
 
     input[type="text"].model-in {
-      width: 125px;
+      width: 120px;
       flex-shrink: 0;
     }
 
@@ -115,7 +92,7 @@
     }
 
     .num-in {
-      width: 74px;
+      width: 68px;
       font-size: 12px;
       text-align: right;
     }
@@ -140,7 +117,7 @@
 
     .detail-out {
       flex: 1;
-      min-width: 90px;
+      min-width: 85px;
       height: 30px;
       display: flex;
       align-items: center;
@@ -169,19 +146,26 @@
       border-color: rgba(248, 113, 113, 0.55);
     }
 
-    .calc-out {
+    .max-bid-out {
       height: 30px;
       display: flex;
       align-items: center;
-      padding: 0 8px;
+      padding: 0 10px;
       border-radius: 6px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      color: var(--accent);
-      font-size: 12px;
-      font-weight: 700;
+      background: var(--bid-bg);
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      color: var(--bid-text);
+      font-size: 12.5px;
+      font-weight: 800;
       white-space: nowrap;
       flex-shrink: 0;
+      letter-spacing: 0.2px;
+    }
+
+    .max-bid-out.negative {
+      background: var(--no-bg);
+      border-color: rgba(248, 113, 113, 0.65);
+      color: var(--no-text);
     }
 
     .panel {
@@ -193,17 +177,9 @@
       padding: 10px;
     }
 
-    .panel.open {
-      display: block;
-    }
-
-    .panel.ml-panel {
-      border-color: rgba(167, 139, 250, 0.55);
-    }
-
-    .panel.fe-panel {
-      border-color: rgba(45, 212, 191, 0.6);
-    }
+    .panel.open { display: block; }
+    .panel.ml-panel { border-color: rgba(167, 139, 250, 0.55); }
+    .panel.fe-panel { border-color: rgba(45, 212, 191, 0.6); }
 
     .panel-top {
       display: flex;
@@ -261,40 +237,69 @@
     <!-- 1. Carfax -->
     <div class="num-wrap">
       <input
-        type="number"
+        type="text"
+        inputmode="decimal"
         id="carfaxInput"
         class="num-in"
         data-tip="Carfax"
         placeholder="Carfax"
-        step="any"
+        autocomplete="off"
       />
     </div>
 
     <!-- 2. Transport -->
     <div class="num-wrap">
       <input
-        type="number"
+        type="text"
+        inputmode="decimal"
         id="transportInput"
         class="num-in"
         data-tip="Transport"
         placeholder="Transport"
-        step="any"
+        autocomplete="off"
       />
     </div>
 
     <!-- 3. Fee -->
     <div class="num-wrap">
       <input
-        type="number"
+        type="text"
+        inputmode="decimal"
         id="feeInput"
         class="num-in"
         data-tip="Fee"
         placeholder="Fee"
-        step="any"
+        autocomplete="off"
       />
     </div>
 
-    <div id="calcSummary" class="calc-out" title="">Sonuç: -</div>
+    <!-- 4. Masraf -->
+    <div class="num-wrap">
+      <input
+        type="text"
+        inputmode="decimal"
+        id="masrafInput"
+        class="num-in"
+        data-tip="Masraf"
+        placeholder="Masraf"
+        autocomplete="off"
+      />
+    </div>
+
+    <!-- 5. Kar (Sabit) -->
+    <div class="num-wrap">
+      <input
+        type="text"
+        inputmode="decimal"
+        id="karInput"
+        class="num-in"
+        data-tip="Kar"
+        placeholder="Kar"
+        autocomplete="off"
+      />
+    </div>
+
+    <div id="maxBidOut" class="max-bid-out" title="">Max Bid: -</div>
   </div>
 
   <!-- ML YAPIŞTIRMA PANELİ -->
@@ -339,6 +344,7 @@
     const ML_STORAGE_KEY = "acv_model_limit_rows_v2";
     const FE_STORAGE_KEY = "acv_fe_table_rows_v1";
     const MODE_STORAGE_KEY = "acv_selected_mode_v2";
+    const KAR_STORAGE_KEY = "acv_fixed_kar_v1";
 
     const mlBtn = document.getElementById("mlBtn");
     const feBtn = document.getElementById("feBtn");
@@ -359,7 +365,9 @@
     const carfaxInput = document.getElementById("carfaxInput");
     const transportInput = document.getElementById("transportInput");
     const feeInput = document.getElementById("feeInput");
-    const calcSummary = document.getElementById("calcSummary");
+    const masrafInput = document.getElementById("masrafInput");
+    const karInput = document.getElementById("karInput");
+    const maxBidOut = document.getElementById("maxBidOut");
     const hoverTip = document.getElementById("hoverTip");
 
     function normalize(str) {
@@ -375,10 +383,15 @@
 
     function parseNum(val) {
       if (val === null || val === undefined) return null;
-      const cleaned = val.toString().replace(/[^0-9.,-]/g, "").replace(",", ".");
+      const cleaned = val.toString().trim().replace(/[^0-9.,-]/g, "").replace(",", ".");
       if (!cleaned || cleaned === "-" || cleaned === ".") return null;
       const n = parseFloat(cleaned);
       return Number.isFinite(n) ? n : null;
+    }
+
+    function formatNum(num) {
+      if (!Number.isFinite(num)) return "-";
+      return Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, "");
     }
 
     function extractLastNumber(val) {
@@ -458,7 +471,6 @@
       return rows;
     }
 
-    // colA örn: "0 - 5000", "5000-10000", "10000+" veya tek sayı "5000"
     function findFeValueForAmount(amount, feRows) {
       if (amount === null || !Array.isArray(feRows) || feRows.length === 0) return "";
       for (const [colA, colB] of feRows) {
@@ -532,32 +544,39 @@
       return rows;
     }
 
-    function runFeCalculation() {
+    // Fe tablosundan eşleşen Fee değerini 3. kutuya yazıp Max Bid hesaplar:
+    // Carfax - Kar - Transport - Fee - Masraf = Max Bid
+    function runCalculation(autoUpdateFee = true) {
       const cVal = parseNum(carfaxInput.value);
       const tVal = parseNum(transportInput.value);
+      const mVal = parseNum(masrafInput.value);
+      const kVal = parseNum(karInput.value);
 
-      if (cVal === null && tVal === null) {
-        calcSummary.textContent = "Sonuç: -";
-        calcSummary.title = "";
+      if (autoUpdateFee && cVal !== null) {
+        const netForFe = cVal - 1500 - (tVal ?? 0);
+        const matchedFeeRaw = findFeValueForAmount(netForFe, loadFeRows());
+        if (matchedFeeRaw !== "") {
+          const matchedFeeNum = parseNum(matchedFeeRaw);
+          feeInput.value = matchedFeeNum !== null ? formatNum(matchedFeeNum) : matchedFeeRaw;
+        }
+      }
+
+      const fVal = parseNum(feeInput.value);
+
+      const hasAnyInput = [cVal, tVal, fVal, mVal, kVal].some(v => v !== null);
+      if (!hasAnyInput) {
+        maxBidOut.className = "max-bid-out";
+        maxBidOut.textContent = "Max Bid: -";
+        maxBidOut.title = "";
         return;
       }
 
-      // 1. Alan - 1500 - 2. Alan Sonuç
-      const baseC = cVal ?? 0;
-      const baseT = tVal ?? 0;
-      const netAmount = baseC - 1500 - baseT;
+      const maxBid = (cVal ?? 0) - (kVal ?? 0) - (tVal ?? 0) - (fVal ?? 0) - (mVal ?? 0);
+      const formattedBid = formatNum(maxBid);
 
-      const matchedFeeRaw = findFeValueForAmount(netAmount, loadFeRows());
-      const matchedFeeNum = parseNum(matchedFeeRaw);
-
-      if (matchedFeeRaw !== "") {
-        feeInput.value = matchedFeeNum !== null ? matchedFeeNum : matchedFeeRaw;
-      }
-
-      const finalFee = matchedFeeNum !== null ? matchedFeeNum : (parseNum(feeInput.value) ?? 0);
-      const summaryText = `Net: ${netAmount} | 3.Kutu: ${matchedFeeRaw || "-"} | Toplam: ${netAmount - finalFee}`;
-      calcSummary.textContent = summaryText;
-      calcSummary.title = summaryText;
+      maxBidOut.className = maxBid < 0 ? "max-bid-out negative" : "max-bid-out";
+      maxBidOut.textContent = `Max Bid: ${formattedBid}`;
+      maxBidOut.title = `Carfax(${cVal ?? 0}) - Kar(${kVal ?? 0}) - Transport(${tVal ?? 0}) - Fee(${fVal ?? 0}) - Masraf(${mVal ?? 0}) = ${formattedBid}`;
     }
 
     function runCheck() {
@@ -608,7 +627,6 @@
       }
     }
 
-    // Hover etiketleri (fare üzerinde durunca göster, çekilince gizle)
     document.querySelectorAll("[data-tip]").forEach((el) => {
       el.addEventListener("mouseenter", () => {
         const rect = el.getBoundingClientRect();
@@ -659,28 +677,35 @@
       saveFeRows(parseFeTable(fePasteArea.value));
       fePasteArea.value = "";
       closeAllPanels();
-      runFeCalculation();
+      runCalculation(true);
     });
 
     document.getElementById("appendFeBtn").addEventListener("click", () => {
       saveFeRows([...loadFeRows(), ...parseFeTable(fePasteArea.value)]);
       fePasteArea.value = "";
       closeAllPanels();
-      runFeCalculation();
+      runCalculation(true);
     });
 
     document.getElementById("clearFeBtn").addEventListener("click", () => {
       saveFeRows([]);
-      runFeCalculation();
+      runCalculation(false);
     });
 
     sourceMode.addEventListener("change", runCheck);
     modelInput.addEventListener("input", runCheck);
-    carfaxInput.addEventListener("input", runFeCalculation);
-    transportInput.addEventListener("input", runFeCalculation);
-    feeInput.addEventListener("input", runFeCalculation);
+    carfaxInput.addEventListener("input", () => runCalculation(true));
+    transportInput.addEventListener("input", () => runCalculation(true));
+    feeInput.addEventListener("input", () => runCalculation(false));
+    masrafInput.addEventListener("input", () => runCalculation(false));
 
-    // Başlangıç parametreleri
+    // Kar kutusu sabit kalır
+    karInput.addEventListener("input", () => {
+      localStorage.setItem(KAR_STORAGE_KEY, karInput.value.trim());
+      runCalculation(false);
+    });
+
+    // Başlangıç: yeni araç açıldığında Carfax, Transport, Fee, Masraf temizlenir; Kar korunur
     const params = new URLSearchParams(window.location.search);
     const savedMode = localStorage.getItem(MODE_STORAGE_KEY);
     const urlMode = normalize(params.get("mode"));
@@ -694,14 +719,23 @@
     mlStats.textContent = `ML Kayıt: ${loadMlRows().length}`;
     feStats.textContent = `Fe Satır: ${loadFeRows().length} (Kalıcı)`;
 
-    const initialModel = params.get("model");
-    const initialTransport = params.get("transport");
+    const savedKar = localStorage.getItem(KAR_STORAGE_KEY);
+    if (savedKar !== null) {
+      karInput.value = savedKar;
+    }
 
-    if (initialModel) modelInput.value = initialModel;
-    if (initialTransport) transportInput.value = initialTransport;
+    carfaxInput.value = "";
+    masrafInput.value = "";
+    feeInput.value = "";
+
+    const initialModel = params.get("model") || "";
+    const initialTransport = params.get("transport") || "";
+
+    modelInput.value = initialModel;
+    transportInput.value = initialTransport;
 
     runCheck();
-    runFeCalculation();
+    runCalculation(false);
   </script>
 </body>
 </html>
