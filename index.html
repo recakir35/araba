@@ -111,7 +111,7 @@
 
     textarea {
       width: 100%;
-      min-height: 150px;
+      min-height: 220px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.82rem;
       resize: vertical;
@@ -240,7 +240,7 @@
         <input
           type="text"
           id="modelInput"
-          placeholder="Model (örn: Jetta)..."
+          placeholder="Model veya kelime (örn: Jetta, Cherokee, 3 Series)..."
           autocomplete="off"
         />
         <button type="submit">Kontrol</button>
@@ -314,6 +314,21 @@
         .replace(/\s+/g, " ");
     }
 
+    // İki metin arasında birebir eşleşme veya kelime/ifade içerme kontrolü
+    function isModelMatch(cellValue, queryValue) {
+      const cell = normalize(cellValue);
+      const query = normalize(queryValue);
+      if (!cell || !query) return false;
+
+      if (cell === query) return true;
+      if (cell.includes(query) || query.includes(cell)) return true;
+
+      const queryWords = query.split(" ").filter(w => w.length >= 2);
+      const cellWords = cell.split(" ").filter(w => w.length >= 2);
+
+      return queryWords.some(qw => cell.includes(qw)) || cellWords.some(cw => query.includes(cw));
+    }
+
     function loadRows() {
       try {
         const raw = localStorage.getItem(LIMIT_STORAGE_KEY);
@@ -333,13 +348,21 @@
       limitStats.textContent = `Kayıtlı satır: ${rows.length}`;
     }
 
+    function notifyParentResize(expand) {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "MODEL_LIMIT_RESIZE", expand: Boolean(expand) }, "*");
+      }
+    }
+
     function openLimitPanel() {
       limitPanel.classList.add("open");
+      notifyParentResize(true);
       limitPasteArea.focus();
     }
 
     function closeLimitPanel() {
       limitPanel.classList.remove("open");
+      notifyParentResize(false);
     }
 
     // A=0, B=1, C=2, D=3, E=4, F=5, G=6, H=7, I=8, J=9
@@ -398,9 +421,8 @@
         return;
       }
 
-      const normQuery = normalize(query);
       const compareColIndex = mode === "Magic" ? 2 : 7; // Magic: C(2), Carface: H(7)
-      const matches = rows.filter((cells) => normalize(cells[compareColIndex]) === normQuery);
+      const matches = rows.filter((cells) => isModelMatch(cells[compareColIndex], query));
 
       if (matches.length > 0) {
         const first = matches[0];
@@ -466,7 +488,6 @@
     sourceMode.addEventListener("change", runCheck);
     modelInput.addEventListener("input", runCheck);
 
-    // Başlangıç ayarları
     const params = new URLSearchParams(window.location.search);
     const savedMode = localStorage.getItem(MODE_STORAGE_KEY);
     const urlMode = params.get("mode");
