@@ -544,17 +544,18 @@
       return rows;
     }
 
-    // Fe tablosundan eşleşen Fee değerini 3. kutuya yazıp Max Bid hesaplar:
-    // Carfax - Kar - Transport - Fee - Masraf = Max Bid
+    // Ara Kontrol: Carfax - 1300 - Kar - Transport - Masraf -> Fe belirlenir
+    // Max Bid: Carfax - 1300 - Kar - Transport - Fee - Masraf
     function runCalculation(autoUpdateFee = true) {
       const cVal = parseNum(carfaxInput.value);
       const tVal = parseNum(transportInput.value);
       const mVal = parseNum(masrafInput.value);
       const kVal = parseNum(karInput.value);
 
+      const araKontrol = (cVal ?? 0) - 1300 - (kVal ?? 0) - (tVal ?? 0) - (mVal ?? 0);
+
       if (autoUpdateFee && cVal !== null) {
-        const netForFe = cVal - 1500 - (tVal ?? 0);
-        const matchedFeeRaw = findFeValueForAmount(netForFe, loadFeRows());
+        const matchedFeeRaw = findFeValueForAmount(araKontrol, loadFeRows());
         if (matchedFeeRaw !== "") {
           const matchedFeeNum = parseNum(matchedFeeRaw);
           feeInput.value = matchedFeeNum !== null ? formatNum(matchedFeeNum) : matchedFeeRaw;
@@ -571,12 +572,12 @@
         return;
       }
 
-      const maxBid = (cVal ?? 0) - (kVal ?? 0) - (tVal ?? 0) - (fVal ?? 0) - (mVal ?? 0);
+      const maxBid = (cVal ?? 0) - 1300 - (kVal ?? 0) - (tVal ?? 0) - (fVal ?? 0) - (mVal ?? 0);
       const formattedBid = formatNum(maxBid);
 
       maxBidOut.className = maxBid < 0 ? "max-bid-out negative" : "max-bid-out";
       maxBidOut.textContent = `Max Bid: ${formattedBid}`;
-      maxBidOut.title = `Carfax(${cVal ?? 0}) - Kar(${kVal ?? 0}) - Transport(${tVal ?? 0}) - Fee(${fVal ?? 0}) - Masraf(${mVal ?? 0}) = ${formattedBid}`;
+      maxBidOut.title = `Ara Kontrol: ${formatNum(araKontrol)} | Max Bid: ${formattedBid}`;
     }
 
     function runCheck() {
@@ -696,16 +697,14 @@
     modelInput.addEventListener("input", runCheck);
     carfaxInput.addEventListener("input", () => runCalculation(true));
     transportInput.addEventListener("input", () => runCalculation(true));
+    masrafInput.addEventListener("input", () => runCalculation(true));
     feeInput.addEventListener("input", () => runCalculation(false));
-    masrafInput.addEventListener("input", () => runCalculation(false));
 
-    // Kar kutusu sabit kalır
     karInput.addEventListener("input", () => {
       localStorage.setItem(KAR_STORAGE_KEY, karInput.value.trim());
-      runCalculation(false);
+      runCalculation(true);
     });
 
-    // Başlangıç: yeni araç açıldığında Carfax, Transport, Fee, Masraf temizlenir; Kar korunur
     const params = new URLSearchParams(window.location.search);
     const savedMode = localStorage.getItem(MODE_STORAGE_KEY);
     const urlMode = normalize(params.get("mode"));
