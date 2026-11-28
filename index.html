@@ -306,15 +306,19 @@
     const colHead3 = document.getElementById("colHead3");
     const colHead4 = document.getElementById("colHead4");
 
+    // Türkçe ve İngilizce büyük/küçük harf duyarsız normalizasyon
     function normalize(str) {
       return (str || "")
         .toString()
-        .trim()
+        .replace(/İ/g, "i")
+        .replace(/I/g, "i")
+        .replace(/ı/g, "i")
         .toLowerCase()
+        .trim()
         .replace(/\s+/g, " ");
     }
 
-    // İki metin arasında birebir eşleşme veya kelime/ifade içerme kontrolü
+    // Büyük/küçük harf duyarsız kelime ve ifade içerme kontrolü
     function isModelMatch(cellValue, queryValue) {
       const cell = normalize(cellValue);
       const query = normalize(queryValue);
@@ -396,7 +400,7 @@
     }
 
     function runCheck() {
-      const mode = sourceMode.value === "Carface" ? "Carface" : "Magic";
+      const mode = normalize(sourceMode.value) === "carface" ? "Carface" : "Magic";
       localStorage.setItem(MODE_STORAGE_KEY, mode);
 
       if (mode === "Magic") {
@@ -490,10 +494,10 @@
 
     const params = new URLSearchParams(window.location.search);
     const savedMode = localStorage.getItem(MODE_STORAGE_KEY);
-    const urlMode = params.get("mode");
+    const urlMode = normalize(params.get("mode"));
 
-    if (urlMode === "Magic" || urlMode === "Carface") {
-      sourceMode.value = urlMode;
+    if (urlMode === "magic" || urlMode === "carface") {
+      sourceMode.value = urlMode === "carface" ? "Carface" : "Magic";
     } else if (savedMode === "Magic" || savedMode === "Carface") {
       sourceMode.value = savedMode;
     }
