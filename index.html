@@ -14,9 +14,9 @@
       --border: #334155;
       --accent: #38bdf8;
       --accent-2: #a78bfa;
-      --ok-bg: rgba(34, 197, 94, 0.18);
+      --ok-bg: rgba(34, 197, 94, 0.2);
       --ok-text: #4ade80;
-      --no-bg: rgba(239, 68, 68, 0.18);
+      --no-bg: rgba(239, 68, 68, 0.2);
       --no-text: #f87171;
     }
 
@@ -26,11 +26,9 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 4px 8px;
-      overflow-x: hidden;
+      padding: 5px 8px;
     }
 
-    /* TEK SATIR: ML + MAGIC/CARFACE + MODEL KUTUSU + BULUNAN KAYIT AYRINTISI */
     .bar-row {
       display: flex;
       align-items: center;
@@ -99,7 +97,7 @@
     }
 
     input[type="text"] {
-      width: 155px;
+      width: 150px;
       flex-shrink: 0;
     }
 
@@ -124,21 +122,20 @@
     .detail-out.found {
       background: var(--ok-bg);
       color: var(--ok-text);
-      border-color: rgba(74, 222, 128, 0.4);
+      border-color: rgba(74, 222, 128, 0.45);
     }
 
     .detail-out.not-found {
       background: var(--no-bg);
       color: var(--no-text);
-      border-color: rgba(248, 113, 113, 0.4);
+      border-color: rgba(248, 113, 113, 0.45);
     }
 
-    /* ML YAPIŞTIRMA ALANI */
     .limit-panel {
       display: none;
       margin-top: 8px;
       background: var(--card);
-      border: 1px solid rgba(167, 139, 250, 0.5);
+      border: 1px solid rgba(167, 139, 250, 0.55);
       border-radius: 8px;
       padding: 10px;
     }
@@ -158,7 +155,7 @@
 
     textarea {
       width: 100%;
-      height: 170px;
+      height: 190px;
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
@@ -173,13 +170,12 @@
     .limit-actions {
       display: flex;
       gap: 6px;
-      margin-top: 6px;
+      margin-top: 8px;
       align-items: center;
     }
   </style>
 </head>
 <body>
-  <!-- TEK SATIR KONTROL ÇUBUĞU -->
   <div class="bar-row">
     <button type="button" id="mlBtn" class="ml-btn">ML</button>
 
@@ -198,7 +194,6 @@
     <div id="detailOut" class="detail-out" title="">-</div>
   </div>
 
-  <!-- ML YAPIŞTIRMA PANELİ -->
   <div class="limit-panel" id="limitPanel">
     <div class="limit-top">
       <span id="limitStats">Kayıt: 0</span>
@@ -218,8 +213,8 @@
   </div>
 
   <script>
-    const LIMIT_STORAGE_KEY = "acv_model_limit_rows_v1";
-    const MODE_STORAGE_KEY = "acv_selected_mode_v1";
+    const LIMIT_STORAGE_KEY = "acv_model_limit_rows_v2";
+    const MODE_STORAGE_KEY = "acv_selected_mode_v2";
 
     const mlBtn = document.getElementById("mlBtn");
     const mdCloseBtn = document.getElementById("mdCloseBtn");
@@ -271,15 +266,17 @@
     }
 
     function notifyParentResize(expand) {
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: "MODEL_LIMIT_RESIZE", expand: Boolean(expand) }, "*");
-      }
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "MODEL_LIMIT_RESIZE", expand: Boolean(expand) }, "*");
+        }
+      } catch {}
     }
 
     function openLimitPanel() {
       limitPanel.classList.add("open");
       notifyParentResize(true);
-      limitPasteArea.focus();
+      setTimeout(() => limitPasteArea.focus(), 50);
     }
 
     function closeLimitPanel() {
@@ -287,7 +284,6 @@
       notifyParentResize(false);
     }
 
-    // A=0, B=1, C=2, D=3, E=4, F=5, G=6, H=7, I=8, J=9
     function parseGridText(text) {
       const lines = text.split(/\r?\n/).filter((line) => line.trim() !== "");
       const rows = [];
@@ -299,17 +295,12 @@
           cells.push((rawCells[i] || "").trim());
         }
 
-        const cVal = normalize(cells[2]);
-        const hVal = normalize(cells[7]);
-        const aVal = normalize(cells[0]);
-        const fVal = normalize(cells[5]);
+        const joined = normalize(cells.join(" "));
+        if (joined.includes("aralik") && joined.includes("detay")) continue;
+        if (joined === "magic carface") continue;
 
-        const isHeader =
-          (cVal === "model" && hVal === "model") ||
-          (aVal === "magic" && fVal === "carface");
-
-        if (isHeader) continue;
-        if (!cells[2] && !cells[7]) continue;
+        const hasAnyData = cells.some(c => c !== "");
+        if (!hasAnyData) continue;
 
         rows.push(cells);
       }
@@ -326,17 +317,28 @@
 
       if (!query) {
         detailOut.className = "detail-out";
-        detailOut.textContent = "-";
-        detailOut.title = "";
+        detailOut.textContent = rows.length === 0 ? "Veri yok (ML'ye basıp yapıştır)" : "-";
+        detailOut.title = detailOut.textContent;
         return;
       }
 
-      const compareColIndex = mode === "Magic" ? 2 : 7; // Magic: C(2), Carface: H(7)
-      const matches = rows.filter((cells) => isModelMatch(cells[compareColIndex], query));
+      if (rows.length === 0) {
+        detailOut.className = "detail-out not-found";
+        detailOut.textContent = "Liste boş (ML'ye basıp veri yapıştır)";
+        detailOut.title = detailOut.textContent;
+        return;
+      }
+
+      // Magic: C(2) öncelikli, yoksa B(1) | Carface: H(7) öncelikli, yoksa G(6)
+      const primaryIdx = mode === "Magic" ? 2 : 7;
+      const secondaryIdx = mode === "Magic" ? 1 : 6;
+
+      const matches = rows.filter((cells) => {
+        return isModelMatch(cells[primaryIdx], query) || isModelMatch(cells[secondaryIdx], query);
+      });
 
       if (matches.length > 0) {
         const formatted = matches.map((cells) => {
-          // Magic: B(1), C(2), D(3), E(4) | Carface: G(6), H(7), I(8), J(9)
           const cols = mode === "Magic"
             ? [cells[1], cells[2], cells[3], cells[4]]
             : [cells[6], cells[7], cells[8], cells[9]];
@@ -353,7 +355,8 @@
       }
     }
 
-    mlBtn.addEventListener("click", () => {
+    mlBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
       if (limitPanel.classList.contains("open")) {
         closeLimitPanel();
       } else {
@@ -361,7 +364,10 @@
       }
     });
 
-    mdCloseBtn.addEventListener("click", closeLimitPanel);
+    mdCloseBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeLimitPanel();
+    });
 
     document.getElementById("saveLimitBtn").addEventListener("click", () => {
       const parsed = parseGridText(limitPasteArea.value);
@@ -393,4 +399,18 @@
     const urlMode = normalize(params.get("mode"));
 
     if (urlMode === "magic" || urlMode === "carface") {
-      sourceMode.value = urlMode === "carface" ? "Carface" :
+      sourceMode.value = urlMode === "carface" ? "Carface" : "Magic";
+    } else if (savedMode === "Magic" || savedMode === "Carface") {
+      sourceMode.value = savedMode;
+    }
+
+    limitStats.textContent = `Kayıt: ${loadRows().length}`;
+
+    const initialModel = params.get("model");
+    if (initialModel) {
+      modelInput.value = initialModel;
+    }
+    runCheck();
+  </script>
+</body>
+</html>
