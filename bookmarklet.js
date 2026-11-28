@@ -1,5 +1,5 @@
 javascript:(() => {
-  const APP_URL = "https://github.com/recakir35/araba.git/";
+  const APP_URL = "https://recakir35.github.io/araba/";
 
   function extractModelFromPage() {
     // ACV ilan detayındaki "2023 Volkswagen Jetta" başlığını bulmaya çalışır
