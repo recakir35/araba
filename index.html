@@ -125,10 +125,11 @@
       border-color: rgba(74, 222, 128, 0.45);
     }
 
+    .detail-out.red-alert,
     .detail-out.not-found {
       background: var(--no-bg);
       color: var(--no-text);
-      border-color: rgba(248, 113, 113, 0.45);
+      border-color: rgba(248, 113, 113, 0.55);
     }
 
     .limit-panel {
@@ -236,6 +237,35 @@
         .replace(/\s+/g, " ");
     }
 
+    // Metindeki son sayıyı alır (örn: "10 <> 15" -> 15, "-3" -> -3)
+    function extractLastNumber(val) {
+      const matches = (val || "").toString().match(/-?\d+(?:[.,]\d+)?/g);
+      if (!matches || matches.length === 0) return null;
+      const last = matches[matches.length - 1].replace(",", ".");
+      const num = parseFloat(last);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    // D sütunundaki sayıyı alır
+    function extractFirstOrSingleNumber(val) {
+      const matches = (val || "").toString().match(/-?\d+(?:[.,]\d+)?/g);
+      if (!matches || matches.length === 0) return null;
+      const num = parseFloat(matches[matches.length - 1].replace(",", "."));
+      return Number.isFinite(num) ? num : null;
+    }
+
+    function isRowRed(cells, mode) {
+      // Magic: E(4) son rakam < D(3) rakam | Carface: J(9) son rakam < I(8) rakam
+      const rightVal = mode === "Magic" ? cells[4] : cells[9];
+      const leftVal = mode === "Magic" ? cells[3] : cells[8];
+
+      const lastNum = extractLastNumber(rightVal);
+      const refNum = extractFirstOrSingleNumber(leftVal);
+
+      if (lastNum === null || refNum === null) return false;
+      return lastNum < refNum;
+    }
+
     function isModelMatch(cellValue, queryValue) {
       const cell = normalize(cellValue);
       const query = normalize(queryValue);
@@ -329,7 +359,6 @@
         return;
       }
 
-      // Magic: C(2) öncelikli, yoksa B(1) | Carface: H(7) öncelikli, yoksa G(6)
       const primaryIdx = mode === "Magic" ? 2 : 7;
       const secondaryIdx = mode === "Magic" ? 1 : 6;
 
@@ -338,14 +367,17 @@
       });
 
       if (matches.length > 0) {
+        const anyRed = matches.some((cells) => isRowRed(cells, mode));
+
         const formatted = matches.map((cells) => {
           const cols = mode === "Magic"
             ? [cells[1], cells[2], cells[3], cells[4]]
             : [cells[6], cells[7], cells[8], cells[9]];
-          return cols.filter(Boolean).join(" | ");
+          const flag = isRowRed(cells, mode) ? " [DÜŞÜK]" : "";
+          return cols.filter(Boolean).join(" | ") + flag;
         }).join("   •   ");
 
-        detailOut.className = "detail-out found";
+        detailOut.className = anyRed ? "detail-out red-alert" : "detail-out found";
         detailOut.textContent = formatted;
         detailOut.title = formatted;
       } else {
