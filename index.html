@@ -161,22 +161,15 @@
       flex-shrink: 0;
     }
 
-    .vin-badge.ok {
-      background: var(--ok-bg);
-      border-color: rgba(74, 222, 128, 0.45);
-      color: var(--ok-text);
-    }
-
-    .vin-badge.pert,
-    .vin-badge.conn-err {
-      background: var(--no-bg);
-      border-color: rgba(248, 113, 113, 0.55);
-      color: var(--no-text);
-    }
-
-    .vin-badge.clickable {
+    .vin-badge.ready {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
       cursor: pointer;
-      text-decoration: underline;
+    }
+
+    .vin-badge.ready:hover {
+      background: rgba(56, 189, 248, 0.28);
     }
 
     .max-bid-out {
@@ -380,7 +373,8 @@
     const FE_STORAGE_KEY = "acv_fe_table_rows_v1";
     const MODE_STORAGE_KEY = "acv_selected_mode_v2";
     const KAR_STORAGE_KEY = "acv_fixed_kar_v1";
-    const NO_LOT_TEXT = "Unfortunately, no lot was found in our database by your search criteria.";
+    const LAST_VIN_STORAGE_KEY = "acv_last_vin_v1";
+    const CALC_STATE_STORAGE_KEY = "acv_calc_fields_v1";
 
     const mlBtn = document.getElementById("mlBtn");
     const feBtn = document.getElementById("feBtn");
@@ -408,7 +402,6 @@
     const hoverTip = document.getElementById("hoverTip");
 
     let currentVin = "";
-    let isConnectionError = false;
 
     function normalize(str) {
       return (str || "")
@@ -491,6 +484,32 @@
     function saveFeRows(rows) {
       localStorage.setItem(FE_STORAGE_KEY, JSON.stringify(rows));
       feStats.textContent = `Fe Satır: ${rows.length} (Kalıcı)`;
+    }
+
+    function saveCalcFields() {
+      try {
+        localStorage.setItem(CALC_STATE_STORAGE_KEY, JSON.stringify({
+          carfax: carfaxInput.value,
+          fee: feeInput.value,
+          masraf: masrafInput.value
+        }));
+      } catch {}
+    }
+
+    function loadCalcFields() {
+      try {
+        const raw = localStorage.getItem(CALC_STATE_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function clearCarfaxFeeMasraf() {
+      carfaxInput.value = "";
+      feeInput.value = "";
+      masrafInput.value = "";
+      saveCalcFields();
     }
 
     function parseFeTable(text) {
@@ -601,6 +620,7 @@
       }
 
       const fVal = parseNum(feeInput.value);
+      saveCalcFields();
 
       const hasAnyInput = [cVal, tVal, fVal, mVal, kVal].some(v => v !== null);
       if (!hasAnyInput) {
@@ -666,36 +686,9 @@
       }
     }
 
-    function setConnectionErrorState(vin) {
-      isConnectionError = true;
-      vinStatusOut.className = "vin-badge conn-err clickable";
-      vinStatusOut.textContent = `${vin} | Bağlantı Yok (Aç)`;
-      vinStatusOut.title = `Tıkla: autohelperbot.com/en/car-search?vin=${vin}`;
-    }
-
-    function openAutoHelperBotSearch(vin) {
-      const cleanVin = (vin || currentVin || "").trim().toUpperCase();
-      const base = "https://autohelperbot.com/en/car-search";
-      const url = cleanVin ? `${base}?vin=${encodeURIComponent(cleanVin)}` : base;
-      try {
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: "OPEN_AUTOHELPERBOT_VIN", vin: cleanVin, url }, "*");
-        }
-      } catch {}
-      window.open(url, "_blank", "noopener,noreferrer");
-    }
-
-    vinStatusOut.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (isConnectionError || currentVin) {
-        openAutoHelperBotSearch(currentVin);
-      }
-    });
-
-    async function checkVinOnAutoHelperBot(vin) {
+    function setupVinBadge(vin) {
       const cleanVin = (vin || "").trim().toUpperCase();
       currentVin = cleanVin;
-      isConnectionError = false;
 
       if (!cleanVin) {
         vinStatusOut.className = "vin-badge";
@@ -704,59 +697,27 @@
         return;
       }
 
-      vinStatusOut.className = "vin-badge";
-      vinStatusOut.textContent = `${cleanVin} | Kontrol...`;
-      vinStatusOut.title = `VIN: ${cleanVin}`;
+      vinStatusOut.className = "vin-badge ready";
+      vinStatusOut.textContent = `${cleanVin} | Sorgula ↗`;
+      vinStatusOut.title = `Tıkla: VIN panoya kopyalanır ve AutoHelperBot açılır`;
+    }
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 7000);
+    vinStatusOut.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!currentVin) return;
+
+      const base = "https://autohelperbot.com/en/car-search";
+      const url = `${base}?vin=${encodeURIComponent(currentVin)}`;
 
       try {
-        const endpoints = [
-          `https://autohelperbot.com/en/car-search?vin=${encodeURIComponent(cleanVin)}`,
-          `https://autohelperbot.com/en/car-search?q=${encodeURIComponent(cleanVin)}`
-        ];
-
-        let htmlText = "";
-        let fetched = false;
-
-        for (const url of endpoints) {
-          try {
-            const res = await fetch(url, {
-              method: "GET",
-              signal: controller.signal,
-              credentials: "omit"
-            });
-            if (res && res.ok) {
-              htmlText = await res.text();
-              fetched = true;
-              break;
-            }
-          } catch {}
-        }
-
-        clearTimeout(timeoutId);
-
-        if (!fetched || !htmlText) {
-          setConnectionErrorState(cleanVin);
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "OPEN_AUTOHELPERBOT_VIN", vin: currentVin, url }, "*");
           return;
         }
+      } catch {}
 
-        const plainText = htmlText.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
-        if (plainText.includes(NO_LOT_TEXT) || htmlText.includes(NO_LOT_TEXT)) {
-          vinStatusOut.className = "vin-badge ok";
-          vinStatusOut.textContent = `${cleanVin} | Sıkıntı Yok`;
-          vinStatusOut.title = `VIN: ${cleanVin} - Sıkıntı Yok`;
-        } else {
-          vinStatusOut.className = "vin-badge pert";
-          vinStatusOut.textContent = `${cleanVin} | Pert`;
-          vinStatusOut.title = `VIN: ${cleanVin} - Pert`;
-        }
-      } catch {
-        clearTimeout(timeoutId);
-        setConnectionErrorState(cleanVin);
-      }
-    }
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
 
     document.querySelectorAll("[data-tip]").forEach((el) => {
       el.addEventListener("mouseenter", () => {
@@ -853,20 +814,28 @@
       karInput.value = savedKar;
     }
 
-    carfaxInput.value = "";
-    masrafInput.value = "";
-    feeInput.value = "";
-
     const initialModel = params.get("model") || "";
     const initialTransport = params.get("transport") || "";
-    const initialVin = params.get("vin") || "";
+    const initialVin = (params.get("vin") || "").trim().toUpperCase();
+    const previousVin = (localStorage.getItem(LAST_VIN_STORAGE_KEY) || "").trim().toUpperCase();
+    const vinChanged = initialVin !== previousVin;
+
+    if (vinChanged) {
+      clearCarfaxFeeMasraf();
+      localStorage.setItem(LAST_VIN_STORAGE_KEY, initialVin);
+    } else {
+      const savedFields = loadCalcFields();
+      carfaxInput.value = savedFields && savedFields.carfax ? savedFields.carfax : "";
+      feeInput.value = savedFields && savedFields.fee ? savedFields.fee : "";
+      masrafInput.value = savedFields && savedFields.masraf ? savedFields.masraf : "";
+    }
 
     modelInput.value = initialModel;
     transportInput.value = initialTransport;
 
     runCheck();
     runCalculation(false);
-    checkVinOnAutoHelperBot(initialVin);
+    setupVinBadge(initialVin);
   </script>
 </body>
 </html>
