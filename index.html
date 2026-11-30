@@ -741,6 +741,18 @@
       }
     });
 
+    window.addEventListener("message", (ev) => {
+      if (!ev.data || ev.data.type !== "ACV_VIN_STATUS") return;
+      const vin = (ev.data.vin || localStorage.getItem(LAST_VIN_STORAGE_KEY) || "").trim().toUpperCase();
+      const status = (ev.data.status || "").trim();
+      if (vin && status) {
+        try {
+          localStorage.setItem(VIN_RESULT_STORAGE_KEY, JSON.stringify({ vin, status, ts: Date.now() }));
+        } catch {}
+        renderVinStatus(vin, status);
+      }
+    });
+
     document.querySelectorAll("[data-tip]").forEach((el) => {
       el.addEventListener("mouseenter", () => {
         const rect = el.getBoundingClientRect();
