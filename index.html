@@ -82,7 +82,7 @@
     }
 
     input[type="text"].model-in {
-      width: 120px;
+      width: 115px;
       flex-shrink: 0;
     }
 
@@ -92,7 +92,7 @@
     }
 
     .num-in {
-      width: 68px;
+      width: 64px;
       font-size: 12px;
       text-align: right;
     }
@@ -117,7 +117,7 @@
 
     .detail-out {
       flex: 1;
-      min-width: 85px;
+      min-width: 80px;
       height: 30px;
       display: flex;
       align-items: center;
@@ -146,16 +146,44 @@
       border-color: rgba(248, 113, 113, 0.55);
     }
 
+    .vin-badge {
+      height: 30px;
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      border-radius: 6px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .vin-badge.ok {
+      background: var(--ok-bg);
+      border-color: rgba(74, 222, 128, 0.45);
+      color: var(--ok-text);
+    }
+
+    .vin-badge.pert,
+    .vin-badge.conn-err {
+      background: var(--no-bg);
+      border-color: rgba(248, 113, 113, 0.55);
+      color: var(--no-text);
+    }
+
     .max-bid-out {
       height: 30px;
       display: flex;
       align-items: center;
-      padding: 0 10px;
+      padding: 0 9px;
       border-radius: 6px;
       background: var(--bid-bg);
       border: 1px solid rgba(250, 204, 21, 0.65);
       color: var(--bid-text);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 800;
       white-space: nowrap;
       flex-shrink: 0;
@@ -233,6 +261,8 @@
     />
 
     <div id="detailOut" class="detail-out" title="">-</div>
+
+    <div id="vinStatusOut" class="vin-badge" title="">VIN: -</div>
 
     <!-- 1. Carfax -->
     <div class="num-wrap">
@@ -321,7 +351,7 @@
     </div>
   </div>
 
-  <!-- FE YAPIŞTIRMA PANELİ (2 SÜTUN: A=Aralık/Limit, B=Fee) -->
+  <!-- FE YAPIŞTIRMA PANELİ -->
   <div class="panel fe-panel" id="fePanel">
     <div class="panel-top">
       <span id="feStats">Fe Satır: 0 (Kalıcı)</span>
@@ -345,6 +375,7 @@
     const FE_STORAGE_KEY = "acv_fe_table_rows_v1";
     const MODE_STORAGE_KEY = "acv_selected_mode_v2";
     const KAR_STORAGE_KEY = "acv_fixed_kar_v1";
+    const NO_LOT_TEXT = "Unfortunately, no lot was found in our database by your search criteria.";
 
     const mlBtn = document.getElementById("mlBtn");
     const feBtn = document.getElementById("feBtn");
@@ -361,6 +392,7 @@
     const sourceMode = document.getElementById("sourceMode");
     const modelInput = document.getElementById("modelInput");
     const detailOut = document.getElementById("detailOut");
+    const vinStatusOut = document.getElementById("vinStatusOut");
 
     const carfaxInput = document.getElementById("carfaxInput");
     const transportInput = document.getElementById("transportInput");
@@ -544,8 +576,6 @@
       return rows;
     }
 
-    // Ara Kontrol: Carfax - 1300 - Kar - Transport - Masraf -> Fe belirlenir
-    // Max Bid: Carfax - 1300 - Kar - Transport - Fee - Masraf
     function runCalculation(autoUpdateFee = true) {
       const cVal = parseNum(carfaxInput.value);
       const tVal = parseNum(transportInput.value);
@@ -625,6 +655,73 @@
         detailOut.className = "detail-out not-found";
         detailOut.textContent = "YOK";
         detailOut.title = "YOK";
+      }
+    }
+
+    async function checkVinOnAutoHelperBot(vin) {
+      const cleanVin = (vin || "").trim().toUpperCase();
+      if (!cleanVin) {
+        vinStatusOut.className = "vin-badge";
+        vinStatusOut.textContent = "VIN: -";
+        vinStatusOut.title = "";
+        return;
+      }
+
+      vinStatusOut.className = "vin-badge";
+      vinStatusOut.textContent = `${cleanVin} | Kontrol...`;
+      vinStatusOut.title = `VIN: ${cleanVin}`;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 7000);
+
+      try {
+        const endpoints = [
+          `https://autohelperbot.com/en/car-search?q=${encodeURIComponent(cleanVin)}`,
+          `https://autohelperbot.com/en/car-search?vin=${encodeURIComponent(cleanVin)}`
+        ];
+
+        let htmlText = "";
+        let fetched = false;
+
+        for (const url of endpoints) {
+          try {
+            const res = await fetch(url, {
+              method: "GET",
+              signal: controller.signal,
+              credentials: "omit"
+            });
+            if (res && res.ok) {
+              htmlText = await res.text();
+              fetched = true;
+              break;
+            }
+          } catch {}
+        }
+
+        clearTimeout(timeoutId);
+
+        if (!fetched || !htmlText) {
+          vinStatusOut.className = "vin-badge conn-err";
+          vinStatusOut.textContent = `${cleanVin} | Bağlantı Yok`;
+          vinStatusOut.title = `VIN: ${cleanVin} - Bağlantı Yok`;
+          return;
+        }
+
+        const plainText = htmlText.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+        if (plainText.includes(NO_LOT_TEXT) || htmlText.includes(NO_LOT_TEXT)) {
+          vinStatusOut.className = "vin-badge ok";
+          vinStatusOut.textContent = `${cleanVin} | Sıkıntı Yok`;
+          vinStatusOut.title = `VIN: ${cleanVin} - Sıkıntı Yok`;
+        } else {
+          vinStatusOut.className = "vin-badge pert";
+          vinStatusOut.textContent = `${cleanVin} | Pert`;
+          vinStatusOut.title = `VIN: ${cleanVin} - Pert`;
+        }
+      } catch {
+        clearTimeout(timeoutId);
+        vinStatusOut.className = "vin-badge conn-err";
+        vinStatusOut.textContent = `${cleanVin} | Bağlantı Yok`;
+        vinStatusOut.title = `VIN: ${cleanVin} - Bağlantı Yok`;
       }
     }
 
@@ -729,12 +826,14 @@
 
     const initialModel = params.get("model") || "";
     const initialTransport = params.get("transport") || "";
+    const initialVin = params.get("vin") || "";
 
     modelInput.value = initialModel;
     transportInput.value = initialTransport;
 
     runCheck();
     runCalculation(false);
+    checkVinOnAutoHelperBot(initialVin);
   </script>
 </body>
 </html>
