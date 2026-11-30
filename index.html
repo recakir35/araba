@@ -161,10 +161,17 @@
       flex-shrink: 0;
     }
 
-    .vin-badge.ready {
-      background: rgba(56, 189, 248, 0.16);
-      border-color: rgba(56, 189, 248, 0.55);
-      color: #7dd3fc;
+    .vin-badge.ok {
+      background: var(--ok-bg);
+      border-color: rgba(74, 222, 128, 0.45);
+      color: var(--ok-text);
+    }
+
+    .vin-badge.pert,
+    .vin-badge.conn-err {
+      background: var(--no-bg);
+      border-color: rgba(248, 113, 113, 0.55);
+      color: var(--no-text);
     }
 
     .max-bid-out {
@@ -370,6 +377,7 @@
     const KAR_STORAGE_KEY = "acv_fixed_kar_v1";
     const LAST_VIN_STORAGE_KEY = "acv_last_vin_v1";
     const CALC_STATE_STORAGE_KEY = "acv_calc_fields_v1";
+    const NO_LOT_TEXT = "Unfortunately, no lot was found in our database by your search criteria.";
 
     const mlBtn = document.getElementById("mlBtn");
     const feBtn = document.getElementById("feBtn");
@@ -680,7 +688,7 @@
       }
     }
 
-    function setupVinBadge(vin) {
+    async function checkVinOnAutoHelperBot(vin) {
       const cleanVin = (vin || "").trim().toUpperCase();
       if (!cleanVin) {
         vinStatusOut.className = "vin-badge";
@@ -688,9 +696,63 @@
         vinStatusOut.title = "";
         return;
       }
-      vinStatusOut.className = "vin-badge ready";
-      vinStatusOut.textContent = `VIN: ${cleanVin}`;
+
+      vinStatusOut.className = "vin-badge";
+      vinStatusOut.textContent = `${cleanVin} | Kontrol...`;
       vinStatusOut.title = `VIN: ${cleanVin}`;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 7000);
+
+      try {
+        const endpoints = [
+          `https://autohelperbot.com/en/car-search?vin=${encodeURIComponent(cleanVin)}`,
+          `https://autohelperbot.com/en/car-search?q=${encodeURIComponent(cleanVin)}`
+        ];
+
+        let htmlText = "";
+        let fetched = false;
+
+        for (const url of endpoints) {
+          try {
+            const res = await fetch(url, {
+              method: "GET",
+              signal: controller.signal,
+              credentials: "omit"
+            });
+            if (res && res.ok) {
+              htmlText = await res.text();
+              fetched = true;
+              break;
+            }
+          } catch {}
+        }
+
+        clearTimeout(timeoutId);
+
+        if (!fetched || !htmlText) {
+          vinStatusOut.className = "vin-badge conn-err";
+          vinStatusOut.textContent = `${cleanVin} | Bağlantı Yok`;
+          vinStatusOut.title = `VIN: ${cleanVin} - Bağlantı Yok`;
+          return;
+        }
+
+        const plainText = htmlText.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+        if (plainText.includes(NO_LOT_TEXT) || htmlText.includes(NO_LOT_TEXT)) {
+          vinStatusOut.className = "vin-badge ok";
+          vinStatusOut.textContent = `${cleanVin} | Sıkıntı Yok`;
+          vinStatusOut.title = `VIN: ${cleanVin} - Sıkıntı Yok`;
+        } else {
+          vinStatusOut.className = "vin-badge pert";
+          vinStatusOut.textContent = `${cleanVin} | Pert`;
+          vinStatusOut.title = `VIN: ${cleanVin} - Pert`;
+        }
+      } catch {
+        clearTimeout(timeoutId);
+        vinStatusOut.className = "vin-badge conn-err";
+        vinStatusOut.textContent = `${cleanVin} | Bağlantı Yok`;
+        vinStatusOut.title = `VIN: ${cleanVin} - Bağlantı Yok`;
+      }
     }
 
     document.querySelectorAll("[data-tip]").forEach((el) => {
@@ -809,7 +871,7 @@
 
     runCheck();
     runCalculation(false);
-    setupVinBadge(initialVin);
+    checkVinOnAutoHelperBot(initialVin);
   </script>
 </body>
 </html>
