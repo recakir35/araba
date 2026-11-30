@@ -385,6 +385,23 @@
     const CALC_STATE_STORAGE_KEY = "acv_calc_fields_v1";
     const VIN_RESULT_STORAGE_KEY = "acv_vin_check_result_v1";
 
+    // Köprü modu: AutoHelperBot sekmesi sonucu bu sayfaya yönlendirerek kaydeder ve kapanır
+    (function handleBridgeSave() {
+      const sp = new URLSearchParams(window.location.search);
+      const bridgeVin = (sp.get("saveVin") || "").trim().toUpperCase();
+      const bridgeStatus = (sp.get("vinStatus") || "").trim();
+      if (bridgeVin && bridgeStatus) {
+        try {
+          localStorage.setItem(VIN_RESULT_STORAGE_KEY, JSON.stringify({
+            vin: bridgeVin,
+            status: bridgeStatus,
+            ts: Date.now()
+          }));
+        } catch {}
+        window.close();
+      }
+    })();
+
     const mlBtn = document.getElementById("mlBtn");
     const feBtn = document.getElementById("feBtn");
     const mlCloseBtn = document.getElementById("mlCloseBtn");
@@ -734,22 +751,26 @@
       return "";
     }
 
+    let currentActiveVin = "";
+
     window.addEventListener("storage", (e) => {
-      if (e.key === VIN_RESULT_STORAGE_KEY) {
-        const vin = (localStorage.getItem(LAST_VIN_STORAGE_KEY) || "").trim().toUpperCase();
-        renderVinStatus(vin, loadVinResult(vin));
+      if (e.key === VIN_RESULT_STORAGE_KEY && currentActiveVin) {
+        renderVinStatus(currentActiveVin, loadVinResult(currentActiveVin));
       }
     });
 
-    window.addEventListener("message", (ev) => {
-      if (!ev.data || ev.data.type !== "ACV_VIN_STATUS") return;
-      const vin = (ev.data.vin || localStorage.getItem(LAST_VIN_STORAGE_KEY) || "").trim().toUpperCase();
-      const status = (ev.data.status || "").trim();
-      if (vin && status) {
-        try {
-          localStorage.setItem(VIN_RESULT_STORAGE_KEY, JSON.stringify({ vin, status, ts: Date.now() }));
-        } catch {}
-        renderVinStatus(vin, status);
+    // Sekmeye geri dönüldüğünde de localStorage'ı kontrol et
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && currentActiveVin) {
+        const st = loadVinResult(currentActiveVin);
+        if (st) renderVinStatus(currentActiveVin, st);
+      }
+    });
+
+    window.addEventListener("focus", () => {
+      if (currentActiveVin) {
+        const st = loadVinResult(currentActiveVin);
+        if (st) renderVinStatus(currentActiveVin, st);
       }
     });
 
@@ -851,7 +872,8 @@
     const initialModel = params.get("model") || "";
     const initialTransport = params.get("transport") || "";
     const initialVin = (params.get("vin") || "").trim().toUpperCase();
-    const urlVinStatus = (params.get("vinStatus") || "").trim();
+    currentActiveVin = initialVin;
+
     const previousVin = (localStorage.getItem(LAST_VIN_STORAGE_KEY) || "").trim().toUpperCase();
     const vinChanged = initialVin !== previousVin;
 
@@ -865,18 +887,12 @@
       masrafInput.value = savedFields && savedFields.masraf ? savedFields.masraf : "";
     }
 
-    if (urlVinStatus && initialVin) {
-      try {
-        localStorage.setItem(VIN_RESULT_STORAGE_KEY, JSON.stringify({ vin: initialVin, status: urlVinStatus, ts: Date.now() }));
-      } catch {}
-    }
-
     modelInput.value = initialModel;
     transportInput.value = initialTransport;
 
     runCheck();
     runCalculation(false);
-    renderVinStatus(initialVin, urlVinStatus || loadVinResult(initialVin));
+    renderVinStatus(initialVin, loadVinResult(initialVin));
   </script>
 </body>
 </html>
