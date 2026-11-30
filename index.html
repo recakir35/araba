@@ -174,6 +174,11 @@
       color: var(--no-text);
     }
 
+    .vin-badge.clickable {
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
     .max-bid-out {
       height: 30px;
       display: flex;
@@ -401,6 +406,9 @@
     const karInput = document.getElementById("karInput");
     const maxBidOut = document.getElementById("maxBidOut");
     const hoverTip = document.getElementById("hoverTip");
+
+    let currentVin = "";
+    let isConnectionError = false;
 
     function normalize(str) {
       return (str || "")
@@ -658,8 +666,37 @@
       }
     }
 
+    function setConnectionErrorState(vin) {
+      isConnectionError = true;
+      vinStatusOut.className = "vin-badge conn-err clickable";
+      vinStatusOut.textContent = `${vin} | Bağlantı Yok (Aç)`;
+      vinStatusOut.title = `Tıkla: autohelperbot.com/en/car-search?vin=${vin}`;
+    }
+
+    function openAutoHelperBotSearch(vin) {
+      const cleanVin = (vin || currentVin || "").trim().toUpperCase();
+      const base = "https://autohelperbot.com/en/car-search";
+      const url = cleanVin ? `${base}?vin=${encodeURIComponent(cleanVin)}` : base;
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "OPEN_AUTOHELPERBOT_VIN", vin: cleanVin, url }, "*");
+        }
+      } catch {}
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    vinStatusOut.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (isConnectionError || currentVin) {
+        openAutoHelperBotSearch(currentVin);
+      }
+    });
+
     async function checkVinOnAutoHelperBot(vin) {
       const cleanVin = (vin || "").trim().toUpperCase();
+      currentVin = cleanVin;
+      isConnectionError = false;
+
       if (!cleanVin) {
         vinStatusOut.className = "vin-badge";
         vinStatusOut.textContent = "VIN: -";
@@ -676,8 +713,8 @@
 
       try {
         const endpoints = [
-          `https://autohelperbot.com/en/car-search?q=${encodeURIComponent(cleanVin)}`,
-          `https://autohelperbot.com/en/car-search?vin=${encodeURIComponent(cleanVin)}`
+          `https://autohelperbot.com/en/car-search?vin=${encodeURIComponent(cleanVin)}`,
+          `https://autohelperbot.com/en/car-search?q=${encodeURIComponent(cleanVin)}`
         ];
 
         let htmlText = "";
@@ -701,9 +738,7 @@
         clearTimeout(timeoutId);
 
         if (!fetched || !htmlText) {
-          vinStatusOut.className = "vin-badge conn-err";
-          vinStatusOut.textContent = `${cleanVin} | Bağlantı Yok`;
-          vinStatusOut.title = `VIN: ${cleanVin} - Bağlantı Yok`;
+          setConnectionErrorState(cleanVin);
           return;
         }
 
@@ -719,9 +754,7 @@
         }
       } catch {
         clearTimeout(timeoutId);
-        vinStatusOut.className = "vin-badge conn-err";
-        vinStatusOut.textContent = `${cleanVin} | Bağlantı Yok`;
-        vinStatusOut.title = `VIN: ${cleanVin} - Bağlantı Yok`;
+        setConnectionErrorState(cleanVin);
       }
     }
 
