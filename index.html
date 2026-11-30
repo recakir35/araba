@@ -165,11 +165,6 @@
       background: rgba(56, 189, 248, 0.16);
       border-color: rgba(56, 189, 248, 0.55);
       color: #7dd3fc;
-      cursor: pointer;
-    }
-
-    .vin-badge.ready:hover {
-      background: rgba(56, 189, 248, 0.28);
     }
 
     .max-bid-out {
@@ -401,8 +396,6 @@
     const maxBidOut = document.getElementById("maxBidOut");
     const hoverTip = document.getElementById("hoverTip");
 
-    let currentVin = "";
-
     function normalize(str) {
       return (str || "")
         .toString()
@@ -412,6 +405,12 @@
         .toLowerCase()
         .trim()
         .replace(/\s+/g, " ");
+    }
+
+    function tokenizeWords(str) {
+      const n = normalize(str);
+      if (!n) return [];
+      return n.split(/[^a-z0-9]+/i).filter(Boolean);
     }
 
     function parseNum(val) {
@@ -445,15 +444,10 @@
     }
 
     function isModelMatch(cellValue, queryValue) {
-      const cell = normalize(cellValue);
-      const query = normalize(queryValue);
-      if (!cell || !query) return false;
-      if (cell === query) return true;
-      if (cell.includes(query) || query.includes(cell)) return true;
-
-      const queryWords = query.split(" ").filter(w => w.length >= 2);
-      const cellWords = cell.split(" ").filter(w => w.length >= 2);
-      return queryWords.some(qw => cell.includes(qw)) || cellWords.some(cw => query.includes(cw));
+      const cellWords = tokenizeWords(cellValue);
+      const queryWords = tokenizeWords(queryValue);
+      if (cellWords.length === 0 || queryWords.length === 0) return false;
+      return queryWords.every((qw) => cellWords.includes(qw));
     }
 
     function loadMlRows() {
@@ -672,7 +666,7 @@
           const cols = mode === "Magic"
             ? [cells[1], cells[2], cells[3], cells[4]]
             : [cells[6], cells[7], cells[8], cells[9]];
-          const flag = isRowRed(cells, mode) ? " [DÜŞÜK]" : "";
+          const flag = isRowRed(cells, mode) ? " [FAZLALIK]" : "";
           return cols.filter(Boolean).join(" | ") + flag;
         }).join("   •   ");
 
@@ -688,36 +682,16 @@
 
     function setupVinBadge(vin) {
       const cleanVin = (vin || "").trim().toUpperCase();
-      currentVin = cleanVin;
-
       if (!cleanVin) {
         vinStatusOut.className = "vin-badge";
         vinStatusOut.textContent = "VIN: -";
         vinStatusOut.title = "";
         return;
       }
-
       vinStatusOut.className = "vin-badge ready";
-      vinStatusOut.textContent = `${cleanVin} | Sorgula ↗`;
-      vinStatusOut.title = `Tıkla: VIN panoya kopyalanır ve AutoHelperBot açılır`;
+      vinStatusOut.textContent = `VIN: ${cleanVin}`;
+      vinStatusOut.title = `VIN: ${cleanVin}`;
     }
-
-    vinStatusOut.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (!currentVin) return;
-
-      const base = "https://autohelperbot.com/en/car-search";
-      const url = `${base}?vin=${encodeURIComponent(currentVin)}`;
-
-      try {
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: "OPEN_AUTOHELPERBOT_VIN", vin: currentVin, url }, "*");
-          return;
-        }
-      } catch {}
-
-      window.open(url, "_blank", "noopener,noreferrer");
-    });
 
     document.querySelectorAll("[data-tip]").forEach((el) => {
       el.addEventListener("mouseenter", () => {
