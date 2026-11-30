@@ -161,25 +161,6 @@
       flex-shrink: 0;
     }
 
-    .vin-badge.ok {
-      background: var(--ok-bg);
-      border-color: rgba(74, 222, 128, 0.45);
-      color: var(--ok-text);
-    }
-
-    .vin-badge.pert,
-    .vin-badge.conn-err {
-      background: var(--no-bg);
-      border-color: rgba(248, 113, 113, 0.55);
-      color: var(--no-text);
-    }
-
-    .vin-badge.pending {
-      background: rgba(56, 189, 248, 0.16);
-      border-color: rgba(56, 189, 248, 0.55);
-      color: #7dd3fc;
-    }
-
     .max-bid-out {
       height: 30px;
       display: flex;
@@ -383,24 +364,6 @@
     const KAR_STORAGE_KEY = "acv_fixed_kar_v1";
     const LAST_VIN_STORAGE_KEY = "acv_last_vin_v1";
     const CALC_STATE_STORAGE_KEY = "acv_calc_fields_v1";
-    const VIN_RESULT_STORAGE_KEY = "acv_vin_check_result_v1";
-
-    // Köprü modu: AutoHelperBot sekmesi sonucu bu sayfaya yönlendirerek kaydeder ve kapanır
-    (function handleBridgeSave() {
-      const sp = new URLSearchParams(window.location.search);
-      const bridgeVin = (sp.get("saveVin") || "").trim().toUpperCase();
-      const bridgeStatus = (sp.get("vinStatus") || "").trim();
-      if (bridgeVin && bridgeStatus) {
-        try {
-          localStorage.setItem(VIN_RESULT_STORAGE_KEY, JSON.stringify({
-            vin: bridgeVin,
-            status: bridgeStatus,
-            ts: Date.now()
-          }));
-        } catch {}
-        window.close();
-      }
-    })();
 
     const mlBtn = document.getElementById("mlBtn");
     const feBtn = document.getElementById("feBtn");
@@ -711,68 +674,12 @@
       }
     }
 
-    function renderVinStatus(vin, statusText) {
+    function renderVin(vin) {
       const cleanVin = (vin || "").trim().toUpperCase();
-      if (!cleanVin) {
-        vinStatusOut.className = "vin-badge";
-        vinStatusOut.textContent = "VIN: -";
-        vinStatusOut.title = "";
-        return;
-      }
-
-      if (!statusText) {
-        vinStatusOut.className = "vin-badge pending";
-        vinStatusOut.textContent = `${cleanVin} | Sekmede Kontrol...`;
-        vinStatusOut.title = `VIN: ${cleanVin}`;
-        return;
-      }
-
-      if (statusText === "Sıkıntı Yok") {
-        vinStatusOut.className = "vin-badge ok";
-      } else if (statusText === "Pert" || statusText === "Bağlantı Yok") {
-        vinStatusOut.className = "vin-badge pert";
-      } else {
-        vinStatusOut.className = "vin-badge pending";
-      }
-
-      vinStatusOut.textContent = `${cleanVin} | ${statusText}`;
-      vinStatusOut.title = `VIN: ${cleanVin} - ${statusText}`;
+      vinStatusOut.className = "vin-badge";
+      vinStatusOut.textContent = cleanVin ? `VIN: ${cleanVin}` : "VIN: -";
+      vinStatusOut.title = cleanVin || "";
     }
-
-    function loadVinResult(vin) {
-      if (!vin) return "";
-      try {
-        const raw = localStorage.getItem(VIN_RESULT_STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : null;
-        if (parsed && parsed.vin === vin && parsed.status) {
-          return parsed.status;
-        }
-      } catch {}
-      return "";
-    }
-
-    let currentActiveVin = "";
-
-    window.addEventListener("storage", (e) => {
-      if (e.key === VIN_RESULT_STORAGE_KEY && currentActiveVin) {
-        renderVinStatus(currentActiveVin, loadVinResult(currentActiveVin));
-      }
-    });
-
-    // Sekmeye geri dönüldüğünde de localStorage'ı kontrol et
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && currentActiveVin) {
-        const st = loadVinResult(currentActiveVin);
-        if (st) renderVinStatus(currentActiveVin, st);
-      }
-    });
-
-    window.addEventListener("focus", () => {
-      if (currentActiveVin) {
-        const st = loadVinResult(currentActiveVin);
-        if (st) renderVinStatus(currentActiveVin, st);
-      }
-    });
 
     document.querySelectorAll("[data-tip]").forEach((el) => {
       el.addEventListener("mouseenter", () => {
@@ -872,8 +779,6 @@
     const initialModel = params.get("model") || "";
     const initialTransport = params.get("transport") || "";
     const initialVin = (params.get("vin") || "").trim().toUpperCase();
-    currentActiveVin = initialVin;
-
     const previousVin = (localStorage.getItem(LAST_VIN_STORAGE_KEY) || "").trim().toUpperCase();
     const vinChanged = initialVin !== previousVin;
 
@@ -892,7 +797,7 @@
 
     runCheck();
     runCalculation(false);
-    renderVinStatus(initialVin, loadVinResult(initialVin));
+    renderVin(initialVin);
   </script>
 </body>
 </html>
