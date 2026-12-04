@@ -26,7 +26,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 7px 10px;
+      padding: 2px 6px;
       width: max-content;
       min-width: 100%;
     }
@@ -35,18 +35,19 @@
       display: inline-flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 8px;
-      height: 52px;
+      gap: 4px;
+      height: 18px;
       width: max-content;
     }
 
     button {
       border: none;
-      border-radius: 7px;
-      padding: 0 13px;
-      height: 44px;
+      border-radius: 4px;
+      padding: 0 7px;
+      height: 16px;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 11px;
+      line-height: 1;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
@@ -64,10 +65,11 @@
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 7px;
-      height: 44px;
-      padding: 0 10px;
-      font-size: 14px;
+      border-radius: 4px;
+      height: 16px;
+      padding: 0 5px;
+      font-size: 11px;
+      line-height: 1;
       outline: none;
     }
 
@@ -81,22 +83,22 @@
     }
 
     .num-in {
-      width: 90px;
-      font-size: 14px;
+      width: 66px;
+      font-size: 11px;
       text-align: right;
     }
 
     .hover-tip {
       display: none;
       position: fixed;
-      top: 64px;
+      top: 24px;
       transform: translateX(-50%);
       background: #020617;
       color: #f8fafc;
       border: 1px solid var(--accent);
-      border-radius: 6px;
-      padding: 4px 9px;
-      font-size: 12px;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 10px;
       font-weight: 700;
       pointer-events: none;
       z-index: 999999;
@@ -105,19 +107,20 @@
     }
 
     .max-bid-out {
-      height: 44px;
+      height: 16px;
       display: inline-flex;
       align-items: center;
-      padding: 0 14px;
-      border-radius: 7px;
+      padding: 0 7px;
+      border-radius: 4px;
       background: var(--bid-bg);
       border: 1px solid rgba(250, 204, 21, 0.65);
       color: var(--bid-text);
-      font-size: 14px;
+      font-size: 11px;
       font-weight: 800;
+      line-height: 1;
       white-space: nowrap;
       flex-shrink: 0;
-      letter-spacing: 0.2px;
+      letter-spacing: 0.1px;
     }
 
     .max-bid-out.negative {
@@ -128,13 +131,13 @@
 
     .panel {
       display: none;
-      margin-top: 10px;
-      width: 540px;
+      margin-top: 6px;
+      width: 460px;
       max-width: calc(100vw - 24px);
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 12px;
+      padding: 10px;
     }
 
     .panel.open { display: block; }
@@ -144,29 +147,29 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 8px;
-      font-size: 13px;
+      margin-bottom: 6px;
+      font-size: 12px;
       color: var(--muted);
     }
 
     textarea {
       width: 100%;
-      height: 205px;
+      height: 185px;
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 8px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 13px;
+      font-size: 12px;
       resize: vertical;
       outline: none;
     }
 
     .panel-actions {
       display: flex;
-      gap: 8px;
-      margin-top: 10px;
+      gap: 6px;
+      margin-top: 8px;
       align-items: center;
     }
   </style>
@@ -268,6 +271,7 @@
     const FE_STORAGE_KEY = "acv_fe_table_rows_v1";
     const KAR_STORAGE_KEY = "acv_fixed_kar_v1";
     const CALC_STATE_STORAGE_KEY = "acv_calc_fields_v1";
+    const LAST_CAR_KEY_STORAGE_KEY = "acv_last_car_key_v1";
 
     const barRow = document.getElementById("barRow");
     const feBtn = document.getElementById("feBtn");
@@ -342,6 +346,12 @@
       }
     }
 
+    function clearCarfaxAndFee() {
+      carfaxInput.value = "";
+      feeInput.value = "";
+      saveCalcFields();
+    }
+
     function parseFeTable(text) {
       const lines = text.split(/\r?\n/).filter((l) => l.trim() !== "");
       const rows = [];
@@ -386,9 +396,9 @@
 
     function syncBarSize(expand) {
       const isExpanded = Boolean(expand);
-      const rowWidth = Math.ceil(barRow.scrollWidth + 28);
-      const width = isExpanded ? Math.max(rowWidth, 560) : rowWidth;
-      const height = isExpanded ? 365 : 68;
+      const rowWidth = Math.ceil(barRow.scrollWidth + 16);
+      const width = isExpanded ? Math.max(rowWidth, 480) : rowWidth;
+      const height = isExpanded ? 320 : 22;
       try {
         if (window.parent && window.parent !== window) {
           window.parent.postMessage({ type: "MODEL_LIMIT_RESIZE", expand: isExpanded, width, height }, "*");
@@ -500,14 +510,25 @@
       karInput.value = savedKar;
     }
 
+    const params = new URLSearchParams(window.location.search);
+    const incomingCarKey = (params.get("car") || "").trim();
+    const previousCarKey = (localStorage.getItem(LAST_CAR_KEY_STORAGE_KEY) || "").trim();
+    const isSameCar = Boolean(incomingCarKey) && incomingCarKey === previousCarKey;
+
+    if (incomingCarKey) {
+      localStorage.setItem(LAST_CAR_KEY_STORAGE_KEY, incomingCarKey);
+    }
+
     const savedFields = loadCalcFields();
-    if (savedFields) {
+    if (isSameCar && savedFields) {
       carfaxInput.value = savedFields.carfax || "";
       feeInput.value = savedFields.fee || "";
       masrafInput.value = savedFields.masraf || "";
+    } else {
+      clearCarfaxAndFee();
+      masrafInput.value = savedFields && savedFields.masraf ? savedFields.masraf : "";
     }
 
-    const params = new URLSearchParams(window.location.search);
     const initialTransport = params.get("transport") || "";
     if (initialTransport) {
       transportInput.value = initialTransport;
