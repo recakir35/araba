@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Araç Model Kontrol & Liste Paneli</title>
+  <title>Fe & Max Bid</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -13,10 +13,11 @@
       --muted: #94a3b8;
       --border: #334155;
       --accent: #38bdf8;
-      --ok-bg: rgba(34, 197, 94, 0.15);
-      --ok-text: #4ade80;
-      --no-bg: rgba(239, 68, 68, 0.15);
+      --fe-bg: #2dd4bf;
+      --no-bg: rgba(239, 68, 68, 0.2);
       --no-text: #f87171;
+      --bid-bg: rgba(250, 204, 21, 0.18);
+      --bid-text: #facc15;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -25,235 +26,286 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 20px;
-      line-height: 1.5;
+      padding: 5px 8px;
     }
 
-    .container {
-      max-width: 920px;
-      margin: 0 auto;
-      display: grid;
-      gap: 18px;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
-    }
-
-    h1 { font-size: 1.25rem; margin-bottom: 4px; }
-    h2 { font-size: 1.05rem; margin-bottom: 10px; color: var(--accent); }
-    .sub { color: var(--muted); font-size: 0.88rem; }
-
-    .row {
+    .bar-row {
       display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
       align-items: center;
-      margin-top: 12px;
-    }
-
-    input[type="text"], select, textarea {
-      background: var(--card-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 0.95rem;
-      outline: none;
-    }
-
-    input[type="text"]:focus, select:focus, textarea:focus {
-      border-color: var(--accent);
-    }
-
-    input[type="text"] { flex: 1; min-width: 200px; }
-
-    textarea {
+      justify-content: flex-end;
+      gap: 5px;
       width: 100%;
-      min-height: 150px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.86rem;
-      resize: vertical;
+      height: 34px;
     }
 
     button {
-      background: var(--accent);
-      color: #062033;
       border: none;
-      border-radius: 8px;
-      padding: 10px 15px;
-      font-weight: 600;
-      font-size: 0.9rem;
+      border-radius: 6px;
+      padding: 0 9px;
+      height: 30px;
+      font-weight: 700;
+      font-size: 12px;
       cursor: pointer;
-      transition: opacity 0.15s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
-    button:hover { opacity: 0.9; }
-    button.secondary {
-      background: transparent;
+    button:hover { opacity: 0.92; }
+
+    button.fe-btn { background: var(--fe-bg); color: #04241f; }
+    button.md-btn { background: #f59e0b; color: #1f1300; }
+    button.primary { background: var(--accent); color: #062033; }
+    button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: transparent; color: var(--no-text); border: 1px solid rgba(248, 113, 113, 0.45); }
+
+    input[type="text"] {
+      background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
-    }
-    button.danger {
-      background: transparent;
-      color: var(--no-text);
-      border: 1px solid rgba(248, 113, 113, 0.4);
+      border-radius: 6px;
+      height: 30px;
+      padding: 0 7px;
+      font-size: 12px;
+      outline: none;
     }
 
-    .result-box {
-      margin-top: 14px;
-      padding: 14px 16px;
-      border-radius: 10px;
-      font-size: 1rem;
-      font-weight: 600;
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .num-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .num-in {
+      width: 66px;
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .hover-tip {
       display: none;
+      position: fixed;
+      top: 40px;
+      transform: translateX(-50%);
+      background: #020617;
+      color: #f8fafc;
+      border: 1px solid var(--accent);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+      z-index: 999999;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .max-bid-out {
+      height: 30px;
+      display: flex;
+      align-items: center;
+      padding: 0 9px;
+      border-radius: 6px;
+      background: var(--bid-bg);
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      color: var(--bid-text);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      letter-spacing: 0.2px;
+    }
+
+    .max-bid-out.negative {
+      background: var(--no-bg);
+      border-color: rgba(248, 113, 113, 0.65);
+      color: var(--no-text);
+    }
+
+    .panel {
+      display: none;
+      margin-top: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .panel.open { display: block; }
+    .panel.fe-panel { border-color: rgba(45, 212, 191, 0.6); }
+
+    .panel-top {
+      display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-    }
-
-    .result-box.found {
-      display: flex;
-      background: var(--ok-bg);
-      color: var(--ok-text);
-      border: 1px solid rgba(74, 222, 128, 0.35);
-    }
-
-    .result-box.not-found {
-      display: flex;
-      background: var(--no-bg);
-      color: var(--no-text);
-      border: 1px solid rgba(248, 113, 113, 0.35);
-    }
-
-    .meta {
-      font-size: 0.85rem;
+      margin-bottom: 6px;
+      font-size: 12px;
       color: var(--muted);
-      margin-top: 8px;
     }
 
-    .pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 12px;
-      max-height: 160px;
-      overflow-y: auto;
-      padding-top: 4px;
-    }
-
-    .pill {
+    textarea {
+      width: 100%;
+      height: 185px;
       background: var(--card-2);
-      border: 1px solid var(--border);
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.82rem;
       color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      resize: vertical;
+      outline: none;
     }
 
-    .raw-source {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 6px;
+    .panel-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      align-items: center;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- 1. KONTROL FORMU -->
-    <div class="card">
-      <h1>Model Eşleşme Kontrolü</h1>
-      <p class="sub">Sayfadan gelen veya yazdığın model adını kayıtlı veri tablosunda kontrol eder.</p>
-      <div id="rawSourceText" class="raw-source"></div>
+  <div id="hoverTip" class="hover-tip"></div>
 
-      <form id="checkForm" class="row">
-        <input
-          type="text"
-          id="modelInput"
-          placeholder="Model adı (örn: Jetta, Camry, RAV4)..."
-          autocomplete="off"
-        />
-        <button type="submit">Kontrol Et</button>
-        <button type="button" id="addCurrentBtn" class="secondary">Listeye Ekle</button>
-      </form>
+  <div class="bar-row">
+    <button type="button" id="feBtn" class="fe-btn">Fe</button>
 
-      <div id="resultBox" class="result-box">
-        <span id="resultText"></span>
-        <span id="resultBadge"></span>
-      </div>
+    <!-- 1. Carfax -->
+    <div class="num-wrap">
+      <input
+        type="text"
+        inputmode="decimal"
+        id="carfaxInput"
+        class="num-in"
+        data-tip="Carfax"
+        placeholder="Carfax"
+        autocomplete="off"
+      />
     </div>
 
-    <!-- 2. KOPYALA - YAPIŞTIR VERİ TABLOSU -->
-    <div class="card">
-      <h2>Veri Tablosunu Kopyala - Yapıştır</h2>
-      <p class="sub">
-        Excel veya Google Sheets'ten satırları kopyalayıp aşağıya yapıştır. Tek sütun ya da sekmeli/virgüllü çok sütunlu tablo desteklenir.
-      </p>
+    <!-- 2. Transport -->
+    <div class="num-wrap">
+      <input
+        type="text"
+        inputmode="decimal"
+        id="transportInput"
+        class="num-in"
+        data-tip="Transport"
+        placeholder="Transport"
+        autocomplete="off"
+      />
+    </div>
 
-      <div class="row">
-        <label for="colSelect" class="sub">Model Sütunu:</label>
-        <select id="colSelect">
-          <option value="0">1. Sütun (Varsayılan)</option>
-          <option value="1">2. Sütun</option>
-          <option value="2">3. Sütun</option>
-          <option value="3">4. Sütun</option>
-          <option value="4">5. Sütun</option>
-        </select>
+    <!-- 3. Fee -->
+    <div class="num-wrap">
+      <input
+        type="text"
+        inputmode="decimal"
+        id="feeInput"
+        class="num-in"
+        data-tip="Fee"
+        placeholder="Fee"
+        autocomplete="off"
+      />
+    </div>
 
-        <label class="sub" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-          <input type="checkbox" id="skipHeader" checked />
-          İlk satır başlık ise atla (örn: Model)
-        </label>
-      </div>
+    <!-- 4. Masraf -->
+    <div class="num-wrap">
+      <input
+        type="text"
+        inputmode="decimal"
+        id="masrafInput"
+        class="num-in"
+        data-tip="Masraf"
+        placeholder="Masraf"
+        autocomplete="off"
+      />
+    </div>
 
-      <div class="row">
-        <textarea
-          id="pasteArea"
-          placeholder="Örnek kullanım:&#10;Jetta&#10;Camry&#10;Accord&#10;&#10;Veya tablo olarak (Tab / Virgül ayrılmış):&#10;Model	Marka	Not&#10;Jetta	Volkswagen	Takip&#10;Civic	Honda	Öncelikli"
-        ></textarea>
-      </div>
+    <!-- 5. Kar (Sabit) -->
+    <div class="num-wrap">
+      <input
+        type="text"
+        inputmode="decimal"
+        id="karInput"
+        class="num-in"
+        data-tip="Kar"
+        placeholder="Kar"
+        autocomplete="off"
+      />
+    </div>
 
-      <div class="row">
-        <button type="button" id="savePasteBtn">Tabloyu Kaydet ve Güncelle</button>
-        <button type="button" id="appendPasteBtn" class="secondary">Mevcut Listeye Ekle</button>
-        <button type="button" id="exportJsonBtn" class="secondary">Yedeği Kopyala (JSON)</button>
-        <button type="button" id="clearListBtn" class="danger">Listeyi Temizle</button>
-      </div>
+    <div id="maxBidOut" class="max-bid-out" title="">Max Bid: -</div>
+  </div>
 
-      <div class="meta" id="statsText">Kayıtlı model sayısı: 0</div>
-      <div class="pills" id="listPreview"></div>
+  <!-- FE YAPIŞTIRMA PANELİ -->
+  <div class="panel fe-panel" id="fePanel">
+    <div class="panel-top">
+      <span id="feStats">Fe Satır: 0 (Kalıcı)</span>
+      <button type="button" id="feCloseBtn" class="md-btn">Md</button>
+    </div>
+
+    <textarea
+      id="fePasteArea"
+      placeholder="2 sütun yapıştır (Örn:&#10;0 - 4999	350&#10;5000 - 9999	500&#10;10000 - 99999	750)"
+    ></textarea>
+
+    <div class="panel-actions">
+      <button type="button" id="saveFeBtn" class="primary">Kaydet</button>
+      <button type="button" id="appendFeBtn" class="secondary">Ekle</button>
+      <button type="button" id="clearFeBtn" class="danger">Temizle</button>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "acv_model_watchlist_v1";
+    const FE_STORAGE_KEY = "acv_fe_table_rows_v1";
+    const KAR_STORAGE_KEY = "acv_fixed_kar_v1";
+    const CALC_STATE_STORAGE_KEY = "acv_calc_fields_v1";
 
-    const modelInput = document.getElementById("modelInput");
-    const checkForm = document.getElementById("checkForm");
-    const resultBox = document.getElementById("resultBox");
-    const resultText = document.getElementById("resultText");
-    const resultBadge = document.getElementById("resultBadge");
-    const rawSourceText = document.getElementById("rawSourceText");
-    const pasteArea = document.getElementById("pasteArea");
-    const colSelect = document.getElementById("colSelect");
-    const skipHeader = document.getElementById("skipHeader");
-    const statsText = document.getElementById("statsText");
-    const listPreview = document.getElementById("listPreview");
+    const feBtn = document.getElementById("feBtn");
+    const feCloseBtn = document.getElementById("feCloseBtn");
+    const fePanel = document.getElementById("fePanel");
+    const fePasteArea = document.getElementById("fePasteArea");
+    const feStats = document.getElementById("feStats");
+
+    const carfaxInput = document.getElementById("carfaxInput");
+    const transportInput = document.getElementById("transportInput");
+    const feeInput = document.getElementById("feeInput");
+    const masrafInput = document.getElementById("masrafInput");
+    const karInput = document.getElementById("karInput");
+    const maxBidOut = document.getElementById("maxBidOut");
+    const hoverTip = document.getElementById("hoverTip");
 
     function normalize(str) {
       return (str || "")
         .toString()
-        .trim()
+        .replace(/İ/g, "i")
+        .replace(/I/g, "i")
+        .replace(/ı/g, "i")
         .toLowerCase()
+        .trim()
         .replace(/\s+/g, " ");
     }
 
-    function loadModels() {
+    function parseNum(val) {
+      if (val === null || val === undefined) return null;
+      const cleaned = val.toString().trim().replace(/[^0-9.,-]/g, "").replace(",", ".");
+      if (!cleaned || cleaned === "-" || cleaned === ".") return null;
+      const n = parseFloat(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function formatNum(num) {
+      if (!Number.isFinite(num)) return "-";
+      return Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, "");
+    }
+
+    function loadFeRows() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(FE_STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
       } catch {
@@ -261,162 +313,196 @@
       }
     }
 
-    function saveModels(list) {
-      const unique = [];
-      const seen = new Set();
-      for (const item of list) {
-        const clean = (item || "").toString().trim().replace(/\s+/g, " ");
-        if (!clean) continue;
-        const key = normalize(clean);
-        if (!seen.has(key)) {
-          seen.add(key);
-          unique.push(clean);
-        }
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(unique));
-      renderList(unique);
-      return unique;
+    function saveFeRows(rows) {
+      localStorage.setItem(FE_STORAGE_KEY, JSON.stringify(rows));
+      feStats.textContent = `Fe Satır: ${rows.length} (Kalıcı)`;
     }
 
-    function parsePastedTable(text, colIndex, ignoreFirstRow) {
-      const lines = text
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter(Boolean);
+    function saveCalcFields() {
+      try {
+        localStorage.setItem(CALC_STATE_STORAGE_KEY, JSON.stringify({
+          carfax: carfaxInput.value,
+          fee: feeInput.value,
+          masraf: masrafInput.value
+        }));
+      } catch {}
+    }
 
-      if (ignoreFirstRow && lines.length > 0) {
-        lines.shift();
+    function loadCalcFields() {
+      try {
+        const raw = localStorage.getItem(CALC_STATE_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
       }
+    }
 
-      const extracted = [];
+    function parseFeTable(text) {
+      const lines = text.split(/\r?\n/).filter((l) => l.trim() !== "");
+      const rows = [];
       for (const line of lines) {
-        let cells;
-        if (line.includes("\t")) {
-          cells = line.split("\t");
-        } else if (line.includes(";")) {
-          cells = line.split(";");
-        } else if (line.includes(",")) {
-          cells = line.split(",");
-        } else {
-          cells = [line];
-        }
-
-        const chosen = cells[colIndex] !== undefined ? cells[colIndex] : cells[0];
-        if (chosen && chosen.trim()) {
-          extracted.push(chosen.trim());
-        }
+        const parts = line.includes("\t")
+          ? line.split("\t")
+          : line.includes(";")
+            ? line.split(";")
+            : line.split(",");
+        const colA = (parts[0] || "").trim();
+        const colB = (parts[1] || "").trim();
+        if (!colA && !colB) continue;
+        if (normalize(colA) === "aralik" || normalize(colA) === "limit") continue;
+        rows.push([colA, colB]);
       }
-      return extracted;
+      return rows;
     }
 
-    function checkModel(value) {
-      const query = value.trim();
-      const models = loadModels();
+    function findFeValueForAmount(amount, feRows) {
+      if (amount === null || !Array.isArray(feRows) || feRows.length === 0) return "";
+      for (const [colA, colB] of feRows) {
+        const nums = (colA || "").match(/-?\d+(?:[.,]\d+)?/g);
+        if (!nums || nums.length === 0) continue;
+        const n1 = parseFloat(nums[0].replace(",", "."));
+        if (!Number.isFinite(n1)) continue;
 
-      if (!query) {
-        resultBox.className = "result-box";
+        if (nums.length >= 2) {
+          const n2 = parseFloat(nums[1].replace(",", "."));
+          const minV = Math.min(n1, n2);
+          const maxV = Math.max(n1, n2);
+          if (amount >= minV && amount <= maxV) {
+            return colB;
+          }
+        } else {
+          if (amount >= n1) {
+            return colB;
+          }
+        }
+      }
+      return "";
+    }
+
+    function notifyParentResize(expand) {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "MODEL_LIMIT_RESIZE", expand: Boolean(expand) }, "*");
+        }
+      } catch {}
+    }
+
+    function openFePanel() {
+      fePanel.classList.add("open");
+      notifyParentResize(true);
+      setTimeout(() => fePasteArea.focus(), 50);
+    }
+
+    function closeFePanel() {
+      fePanel.classList.remove("open");
+      notifyParentResize(false);
+    }
+
+    function runCalculation(autoUpdateFee = true) {
+      const cVal = parseNum(carfaxInput.value);
+      const tVal = parseNum(transportInput.value);
+      const mVal = parseNum(masrafInput.value);
+      const kVal = parseNum(karInput.value);
+
+      const araKontrol = (cVal ?? 0) - 1300 - (kVal ?? 0) - (tVal ?? 0) - (mVal ?? 0);
+
+      if (autoUpdateFee && cVal !== null) {
+        const matchedFeeRaw = findFeValueForAmount(araKontrol, loadFeRows());
+        if (matchedFeeRaw !== "") {
+          const matchedFeeNum = parseNum(matchedFeeRaw);
+          feeInput.value = matchedFeeNum !== null ? formatNum(matchedFeeNum) : matchedFeeRaw;
+        }
+      }
+
+      const fVal = parseNum(feeInput.value);
+      saveCalcFields();
+
+      const hasAnyInput = [cVal, tVal, fVal, mVal, kVal].some(v => v !== null);
+      if (!hasAnyInput) {
+        maxBidOut.className = "max-bid-out";
+        maxBidOut.textContent = "Max Bid: -";
+        maxBidOut.title = "";
         return;
       }
 
-      const normQuery = normalize(query);
-      const match = models.find((m) => normalize(m) === normQuery);
+      const maxBid = (cVal ?? 0) - 1300 - (kVal ?? 0) - (tVal ?? 0) - (fVal ?? 0) - (mVal ?? 0);
+      const formattedBid = formatNum(maxBid);
 
-      if (match) {
-        resultBox.className = "result-box found";
-        resultText.textContent = `"${query}" listede VAR`;
-        resultBadge.textContent = `Eşleşen: ${match}`;
-      } else {
-        resultBox.className = "result-box not-found";
-        resultText.textContent = `"${query}" listede YOK`;
-        resultBadge.textContent = "Bulunamadı";
-      }
+      maxBidOut.className = maxBid < 0 ? "max-bid-out negative" : "max-bid-out";
+      maxBidOut.textContent = `Max Bid: ${formattedBid}`;
+      maxBidOut.title = `Ara Kontrol: ${formatNum(araKontrol)} | Max Bid: ${formattedBid}`;
     }
 
-    function renderList(models = loadModels()) {
-      statsText.textContent = `Kayıtlı model sayısı: ${models.length}`;
-      listPreview.innerHTML = "";
-      models.slice(0, 120).forEach((m) => {
-        const span = document.createElement("span");
-        span.className = "pill";
-        span.textContent = m;
-        listPreview.appendChild(span);
+    document.querySelectorAll("[data-tip]").forEach((el) => {
+      el.addEventListener("mouseenter", () => {
+        const rect = el.getBoundingClientRect();
+        hoverTip.textContent = el.getAttribute("data-tip");
+        hoverTip.style.left = `${rect.left + rect.width / 2}px`;
+        hoverTip.style.display = "block";
       });
-      if (models.length > 120) {
-        const more = document.createElement("span");
-        more.className = "pill";
-        more.textContent = `+${models.length - 120} daha`;
-        listPreview.appendChild(more);
-      }
+      el.addEventListener("mouseleave", () => {
+        hoverTip.style.display = "none";
+      });
+    });
+
+    feBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (fePanel.classList.contains("open")) closeFePanel();
+      else openFePanel();
+    });
+
+    feCloseBtn.addEventListener("click", closeFePanel);
+
+    document.getElementById("saveFeBtn").addEventListener("click", () => {
+      saveFeRows(parseFeTable(fePasteArea.value));
+      fePasteArea.value = "";
+      closeFePanel();
+      runCalculation(true);
+    });
+
+    document.getElementById("appendFeBtn").addEventListener("click", () => {
+      saveFeRows([...loadFeRows(), ...parseFeTable(fePasteArea.value)]);
+      fePasteArea.value = "";
+      closeFePanel();
+      runCalculation(true);
+    });
+
+    document.getElementById("clearFeBtn").addEventListener("click", () => {
+      saveFeRows([]);
+      runCalculation(false);
+    });
+
+    carfaxInput.addEventListener("input", () => runCalculation(true));
+    transportInput.addEventListener("input", () => runCalculation(true));
+    masrafInput.addEventListener("input", () => runCalculation(true));
+    feeInput.addEventListener("input", () => runCalculation(false));
+
+    karInput.addEventListener("input", () => {
+      localStorage.setItem(KAR_STORAGE_KEY, karInput.value.trim());
+      runCalculation(true);
+    });
+
+    feStats.textContent = `Fe Satır: ${loadFeRows().length} (Kalıcı)`;
+
+    const savedKar = localStorage.getItem(KAR_STORAGE_KEY);
+    if (savedKar !== null) {
+      karInput.value = savedKar;
     }
 
-    checkForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      checkModel(modelInput.value);
-    });
+    const savedFields = loadCalcFields();
+    if (savedFields) {
+      carfaxInput.value = savedFields.carfax || "";
+      feeInput.value = savedFields.fee || "";
+      masrafInput.value = savedFields.masraf || "";
+    }
 
-    modelInput.addEventListener("input", () => {
-      checkModel(modelInput.value);
-    });
-
-    document.getElementById("addCurrentBtn").addEventListener("click", () => {
-      const val = modelInput.value.trim();
-      if (!val) return;
-      const current = loadModels();
-      saveModels([...current, val]);
-      checkModel(val);
-    });
-
-    document.getElementById("savePasteBtn").addEventListener("click", () => {
-      const parsed = parsePastedTable(
-        pasteArea.value,
-        parseInt(colSelect.value, 10) || 0,
-        skipHeader.checked
-      );
-      saveModels(parsed);
-      checkModel(modelInput.value);
-    });
-
-    document.getElementById("appendPasteBtn").addEventListener("click", () => {
-      const parsed = parsePastedTable(
-        pasteArea.value,
-        parseInt(colSelect.value, 10) || 0,
-        skipHeader.checked
-      );
-      const current = loadModels();
-      saveModels([...current, ...parsed]);
-      checkModel(modelInput.value);
-    });
-
-    document.getElementById("clearListBtn").addEventListener("click", () => {
-      saveModels([]);
-      checkModel(modelInput.value);
-    });
-
-    document.getElementById("exportJsonBtn").addEventListener("click", async () => {
-      const data = JSON.stringify(loadModels(), null, 2);
-      try {
-        await navigator.clipboard.writeText(data);
-        alert("Liste JSON formatında panoya kopyalandı.");
-      } catch {
-        pasteArea.value = data;
-      }
-    });
-
-    // URL parametresi ile gelen modeli oku (?model=Jetta&raw=2023%20Volkswagen%20Jetta)
     const params = new URLSearchParams(window.location.search);
-    const initialModel = params.get("model");
-    const initialRaw = params.get("raw");
-
-    if (initialRaw) {
-      rawSourceText.textContent = `Sayfadan okunan başlık: "${initialRaw}"`;
+    const initialTransport = params.get("transport") || "";
+    if (initialTransport) {
+      transportInput.value = initialTransport;
     }
 
-    renderList();
-
-    if (initialModel) {
-      modelInput.value = initialModel;
-      checkModel(initialModel);
-    }
+    runCalculation(false);
   </script>
 </body>
 </html>
