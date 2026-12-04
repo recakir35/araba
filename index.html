@@ -35,18 +35,18 @@
       display: inline-flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 5px;
-      height: 34px;
+      gap: 6px;
+      height: 38px;
       width: max-content;
     }
 
     button {
       border: none;
       border-radius: 6px;
-      padding: 0 9px;
-      height: 30px;
+      padding: 0 10px;
+      height: 34px;
       font-weight: 700;
-      font-size: 12px;
+      font-size: 13px;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
@@ -65,9 +65,9 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      height: 30px;
-      padding: 0 7px;
-      font-size: 12px;
+      height: 34px;
+      padding: 0 8px;
+      font-size: 13px;
       outline: none;
     }
 
@@ -81,15 +81,15 @@
     }
 
     .num-in {
-      width: 66px;
-      font-size: 12px;
+      width: 74px;
+      font-size: 13px;
       text-align: right;
     }
 
     .hover-tip {
       display: none;
       position: fixed;
-      top: 40px;
+      top: 44px;
       transform: translateX(-50%);
       background: #020617;
       color: #f8fafc;
@@ -105,15 +105,15 @@
     }
 
     .max-bid-out {
-      height: 30px;
+      height: 34px;
       display: inline-flex;
       align-items: center;
-      padding: 0 9px;
+      padding: 0 10px;
       border-radius: 6px;
       background: var(--bid-bg);
       border: 1px solid rgba(250, 204, 21, 0.65);
       color: var(--bid-text);
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 800;
       white-space: nowrap;
       flex-shrink: 0;
@@ -129,7 +129,7 @@
     .panel {
       display: none;
       margin-top: 8px;
-      width: 440px;
+      width: 460px;
       max-width: calc(100vw - 24px);
       background: var(--card);
       border: 1px solid var(--border);
@@ -297,224 +297,4 @@
 
     function parseNum(val) {
       if (val === null || val === undefined) return null;
-      const cleaned = val.toString().trim().replace(/[^0-9.,-]/g, "").replace(",", ".");
-      if (!cleaned || cleaned === "-" || cleaned === ".") return null;
-      const n = parseFloat(cleaned);
-      return Number.isFinite(n) ? n : null;
-    }
-
-    function formatNum(num) {
-      if (!Number.isFinite(num)) return "-";
-      return Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, "");
-    }
-
-    function loadFeRows() {
-      try {
-        const raw = localStorage.getItem(FE_STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function saveFeRows(rows) {
-      localStorage.setItem(FE_STORAGE_KEY, JSON.stringify(rows));
-      feStats.textContent = `Fe Satır: ${rows.length} (Kalıcı)`;
-    }
-
-    function saveCalcFields() {
-      try {
-        localStorage.setItem(CALC_STATE_STORAGE_KEY, JSON.stringify({
-          carfax: carfaxInput.value,
-          fee: feeInput.value,
-          masraf: masrafInput.value
-        }));
-      } catch {}
-    }
-
-    function loadCalcFields() {
-      try {
-        const raw = localStorage.getItem(CALC_STATE_STORAGE_KEY);
-        return raw ? JSON.parse(raw) : null;
-      } catch {
-        return null;
-      }
-    }
-
-    function parseFeTable(text) {
-      const lines = text.split(/\r?\n/).filter((l) => l.trim() !== "");
-      const rows = [];
-      for (const line of lines) {
-        const parts = line.includes("\t")
-          ? line.split("\t")
-          : line.includes(";")
-            ? line.split(";")
-            : line.split(",");
-        const colA = (parts[0] || "").trim();
-        const colB = (parts[1] || "").trim();
-        if (!colA && !colB) continue;
-        if (normalize(colA) === "aralik" || normalize(colA) === "limit") continue;
-        rows.push([colA, colB]);
-      }
-      return rows;
-    }
-
-    function findFeValueForAmount(amount, feRows) {
-      if (amount === null || !Array.isArray(feRows) || feRows.length === 0) return "";
-      for (const [colA, colB] of feRows) {
-        const nums = (colA || "").match(/-?\d+(?:[.,]\d+)?/g);
-        if (!nums || nums.length === 0) continue;
-        const n1 = parseFloat(nums[0].replace(",", "."));
-        if (!Number.isFinite(n1)) continue;
-
-        if (nums.length >= 2) {
-          const n2 = parseFloat(nums[1].replace(",", "."));
-          const minV = Math.min(n1, n2);
-          const maxV = Math.max(n1, n2);
-          if (amount >= minV && amount <= maxV) {
-            return colB;
-          }
-        } else {
-          if (amount >= n1) {
-            return colB;
-          }
-        }
-      }
-      return "";
-    }
-
-    function syncBarSize(expand) {
-      const isExpanded = Boolean(expand);
-      const rowWidth = Math.ceil(barRow.scrollWidth + 18);
-      const width = isExpanded ? Math.max(rowWidth, 460) : rowWidth;
-      const height = isExpanded ? 320 : 44;
-      try {
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: "MODEL_LIMIT_RESIZE", expand: isExpanded, width, height }, "*");
-        }
-      } catch {}
-    }
-
-    function openFePanel() {
-      fePanel.classList.add("open");
-      syncBarSize(true);
-      setTimeout(() => fePasteArea.focus(), 50);
-    }
-
-    function closeFePanel() {
-      fePanel.classList.remove("open");
-      syncBarSize(false);
-    }
-
-    function runCalculation(autoUpdateFee = true) {
-      const cVal = parseNum(carfaxInput.value);
-      const tVal = parseNum(transportInput.value);
-      const mVal = parseNum(masrafInput.value);
-      const kVal = parseNum(karInput.value);
-
-      const araKontrol = (cVal ?? 0) - 1300 - (kVal ?? 0) - (tVal ?? 0) - (mVal ?? 0);
-
-      if (autoUpdateFee && cVal !== null) {
-        const matchedFeeRaw = findFeValueForAmount(araKontrol, loadFeRows());
-        if (matchedFeeRaw !== "") {
-          const matchedFeeNum = parseNum(matchedFeeRaw);
-          feeInput.value = matchedFeeNum !== null ? formatNum(matchedFeeNum) : matchedFeeRaw;
-        }
-      }
-
-      const fVal = parseNum(feeInput.value);
-      saveCalcFields();
-
-      const hasAnyInput = [cVal, tVal, fVal, mVal, kVal].some(v => v !== null);
-      if (!hasAnyInput) {
-        maxBidOut.className = "max-bid-out";
-        maxBidOut.textContent = "Max Bid: -";
-        maxBidOut.title = "";
-        syncBarSize(fePanel.classList.contains("open"));
-        return;
-      }
-
-      const maxBid = (cVal ?? 0) - 1300 - (kVal ?? 0) - (tVal ?? 0) - (fVal ?? 0) - (mVal ?? 0);
-      const formattedBid = formatNum(maxBid);
-
-      maxBidOut.className = maxBid < 0 ? "max-bid-out negative" : "max-bid-out";
-      maxBidOut.textContent = `Max Bid: ${formattedBid}`;
-      maxBidOut.title = `Ara Kontrol: ${formatNum(araKontrol)} | Max Bid: ${formattedBid}`;
-      syncBarSize(fePanel.classList.contains("open"));
-    }
-
-    document.querySelectorAll("[data-tip]").forEach((el) => {
-      el.addEventListener("mouseenter", () => {
-        const rect = el.getBoundingClientRect();
-        hoverTip.textContent = el.getAttribute("data-tip");
-        hoverTip.style.left = `${rect.left + rect.width / 2}px`;
-        hoverTip.style.display = "block";
-      });
-      el.addEventListener("mouseleave", () => {
-        hoverTip.style.display = "none";
-      });
-    });
-
-    feBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (fePanel.classList.contains("open")) closeFePanel();
-      else openFePanel();
-    });
-
-    feCloseBtn.addEventListener("click", closeFePanel);
-
-    document.getElementById("saveFeBtn").addEventListener("click", () => {
-      saveFeRows(parseFeTable(fePasteArea.value));
-      fePasteArea.value = "";
-      closeFePanel();
-      runCalculation(true);
-    });
-
-    document.getElementById("appendFeBtn").addEventListener("click", () => {
-      saveFeRows([...loadFeRows(), ...parseFeTable(fePasteArea.value)]);
-      fePasteArea.value = "";
-      closeFePanel();
-      runCalculation(true);
-    });
-
-    document.getElementById("clearFeBtn").addEventListener("click", () => {
-      saveFeRows([]);
-      runCalculation(false);
-    });
-
-    carfaxInput.addEventListener("input", () => runCalculation(true));
-    transportInput.addEventListener("input", () => runCalculation(true));
-    masrafInput.addEventListener("input", () => runCalculation(true));
-    feeInput.addEventListener("input", () => runCalculation(false));
-
-    karInput.addEventListener("input", () => {
-      localStorage.setItem(KAR_STORAGE_KEY, karInput.value.trim());
-      runCalculation(true);
-    });
-
-    feStats.textContent = `Fe Satır: ${loadFeRows().length} (Kalıcı)`;
-
-    const savedKar = localStorage.getItem(KAR_STORAGE_KEY);
-    if (savedKar !== null) {
-      karInput.value = savedKar;
-    }
-
-    const savedFields = loadCalcFields();
-    if (savedFields) {
-      carfaxInput.value = savedFields.carfax || "";
-      feeInput.value = savedFields.fee || "";
-      masrafInput.value = savedFields.masraf || "";
-    }
-
-    const params = new URLSearchParams(window.location.search);
-    const initialTransport = params.get("transport") || "";
-    if (initialTransport) {
-      transportInput.value = initialTransport;
-    }
-
-    runCalculation(false);
-    setTimeout(() => syncBarSize(false), 60);
-  </script>
-</body>
-</html>
+      const cleaned = val.toString().trim().replace(/[^0-9.,-]/
