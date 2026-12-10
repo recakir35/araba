@@ -343,10 +343,25 @@
       }
     }
 
-    function clearCarfaxAndFee() {
+    function clearCarfaxFeeMasraf() {
       carfaxInput.value = "";
       feeInput.value = "";
+      masrafInput.value = "";
       saveCalcFields();
+    }
+
+    function focusCarfax() {
+      const doFocus = () => {
+        try {
+          window.focus();
+          carfaxInput.focus({ preventScroll: true });
+        } catch {
+          carfaxInput.focus();
+        }
+      };
+      doFocus();
+      setTimeout(doFocus, 50);
+      setTimeout(doFocus, 180);
     }
 
     function parseFeTable(text) {
@@ -522,8 +537,7 @@
       feeInput.value = savedFields.fee || "";
       masrafInput.value = savedFields.masraf || "";
     } else {
-      clearCarfaxAndFee();
-      masrafInput.value = savedFields && savedFields.masraf ? savedFields.masraf : "";
+      clearCarfaxFeeMasraf();
     }
 
     const initialTransport = params.get("transport") || "";
@@ -533,6 +547,7 @@
 
     runCalculation(false);
     setTimeout(() => syncBarSize(false), 60);
+    focusCarfax();
   </script>
 </body>
 </html>
